@@ -26,6 +26,8 @@ func claudeLimitIdle() map[string]any {
 	}
 }
 
+var claudeObservedLimitReset = time.Date(2026, 12, 24, 19, 0, 0, 0, time.UTC)
+
 func claudeObservedLimitIdle() map[string]any {
 	return map[string]any{
 		"sessionUpdate": "state_update", "state": "idle", "stopReason": "error",
@@ -33,7 +35,7 @@ func claudeObservedLimitIdle() map[string]any {
 			"code": -32003, "message": claudeObservedLimitMessage,
 			"data": map[string]any{
 				"poolId": "plan", "meterId": "five_hour",
-				"resetsAt":  "2026-12-24T19:00:00.000Z",
+				"resetsAt":  claudeObservedLimitReset.Format(time.RFC3339Nano),
 				"errorKind": "rate_limit",
 			},
 		},
@@ -142,15 +144,8 @@ func TestObservedClaudeFiveHourLimitInAcceptedTurnReachesQuotaRecovery(t *testin
 	require.Equal(t, "claude.stderr.five_hour_limit.v1", classified.ClassifierRule)
 	require.NotNil(t, classified.ResetHint)
 
-	prague, err := time.LoadLocation("Europe/Prague")
-	require.NoError(t, err)
-	observed := p.OccurredAt.In(prague)
-	expectedReset := time.Date(observed.Year(), observed.Month(), observed.Day(), 20, 0, 0, 0, prague)
-	if !expectedReset.After(p.OccurredAt) {
-		expectedReset = expectedReset.AddDate(0, 0, 1)
-	}
-	require.True(t, expectedReset.Equal(*classified.ResetHint),
-		"reset hint = %s, want %s", classified.ResetHint, expectedReset)
+	require.False(t, classified.ResetHintInferred)
+	require.Equal(t, claudeObservedLimitReset, *classified.ResetHint)
 }
 
 // @covers AC-AGENTS-ACP-V2-002.3
