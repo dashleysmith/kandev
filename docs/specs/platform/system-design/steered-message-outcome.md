@@ -5,6 +5,7 @@ system: platform
 requirements:
   - REQ-PLATFORM-STEERED-MESSAGE-OUTCOME-001
   - REQ-PLATFORM-STEERED-MESSAGE-OUTCOME-002
+  - REQ-PLATFORM-STEERED-MESSAGE-OUTCOME-003
 ---
 
 # Steered message outcome system design
@@ -20,6 +21,7 @@ alternatives.
 | --- | --- |
 | `REQ-PLATFORM-STEERED-MESSAGE-OUTCOME-001` | [Message status](#message-status), [Refusal and unknown outcome](#refusal-and-unknown-outcome) |
 | `REQ-PLATFORM-STEERED-MESSAGE-OUTCOME-002` | [Adapter contract](#adapter-contract) |
+| `REQ-PLATFORM-STEERED-MESSAGE-OUTCOME-003` | [ACP v1 steering extension](#acp-v1-steering-extension) |
 
 ## Adapter contract
 
@@ -36,6 +38,25 @@ completion owner. An adapter without the interface keeps the concurrent prompt d
 The request carries `steer_id`, the ID of the user message. The adapter reports evidence as
 a `steer_outcome` event with that ID and `in_turn`, `after_turn`, `not_delivered` or
 `uncertain`. The event belongs to the message and never starts, ends or fails a turn.
+
+## ACP v1 steering extension
+
+The v1 adapter implements the contract when the initialize response carries
+`_meta.steering.supported: true`. It calls `_session/steering` with the session ID, the
+prompt blocks and `_meta.steering.idleBehavior: "promptRequired"`, so an agent without a
+running turn hands the message back and an ordinary prompt owns the answer.
+
+| Answer | Result |
+| --- | --- |
+| `injected` | No outcome; the message stays at `sent` |
+| `startedNewTurn` | `after_turn` |
+| `promptRequired` | `ErrSteerNotAdmitted` |
+| `failed` | `not_delivered` |
+| JSON-RPC error `-32601` or `-32602` | `not_delivered` |
+| Any other error, an unreadable answer or an unknown outcome | `ErrSteerUncertain` |
+
+An agent that advertises both this extension and `promptQueueing` is steered through the
+extension. The open `session/prompt` keeps the turn, so no handoff takes place.
 
 ## Refusal and unknown outcome
 

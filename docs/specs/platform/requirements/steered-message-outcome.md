@@ -37,6 +37,13 @@ switch. Everything here applies only while `features.claudeMidTurnSteering` is o
 - **AC-PLATFORM-STEERED-MESSAGE-OUTCOME-002.1:** When the adapter hands the message over itself, the running turn shall keep its only completion.
 - **AC-PLATFORM-STEERED-MESSAGE-OUTCOME-002.2:** A steer that fails shall not end the running turn, mark it as failed or withdraw its pending requests.
 
+### REQ-PLATFORM-STEERED-MESSAGE-OUTCOME-003: Steering extension of ACP v1
+
+- **AC-PLATFORM-STEERED-MESSAGE-OUTCOME-003.1:** When a v1 agent advertises `_session/steering`, a message sent during its turn shall go through that method. Other v1 agents shall keep their existing behavior.
+- **AC-PLATFORM-STEERED-MESSAGE-OUTCOME-003.2:** When the agent answers `promptRequired`, no turn runs any more, and Kandev shall send the message once as an ordinary prompt.
+- **AC-PLATFORM-STEERED-MESSAGE-OUTCOME-003.3:** When the agent answers with an error after it may have taken the message in, or with an outcome Kandev does not know, the outcome shall count as unknown.
+- **AC-PLATFORM-STEERED-MESSAGE-OUTCOME-003.4:** When the agent answers `injected`, the message shall stay at "sent", because the agent can give that answer before it reads the message.
+
 ## Exclusions
 
 - Evidence for agents that only accept overlapping prompts. Their messages stay at "sent".
