@@ -39,6 +39,8 @@ See those files for the scenario names and defaults. `CloseSession` clears their
 `/transport-lost[:N]` returns a remote error on a live connection; it does not simulate transport death.
 Use `/crash` or close the pipe or subprocess for actual transport loss.
 The `/prompt-error*` fixtures return generic retained-turn errors. Their optional `:N` suffix controls failures.
+`/usage-limit:<seconds>` returns a usage limit error with a structured reset time that many seconds later.
+Start the backend with `KANDEV_PROVIDER_FAILURES=mock-agent:quota_limited`, because no quota rule matches the mock provider.
 
 Set `E2E_MOCK_AGENT_ACP_TRACE_FILE` to record opt-in ACP traces. They include process, connection,
 and session IDs and request types. Prompt blocks record lengths and digests, not raw image or audio bytes.

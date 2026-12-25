@@ -2,7 +2,7 @@
 id: "01-profile-option"
 specification_version: 1
 title: "Profile option"
-status: pending
+status: done
 wave: 1
 depends_on: []
 finishes_after: []
@@ -132,4 +132,58 @@ None.
 
 ## Results
 
-Pending.
+- Settings store, controller, DTO, handler, external management, settings catalog
+  and lifecycle tests pass. The store conformance suite passes with the race
+  detector on SQLite. PostgreSQL was not run.
+- The generated settings catalog and external OpenAPI contract match their sources.
+- The Vitest cases for profile saving, dirty state and normalization pass. The
+  browser journeys of Task 03 set the switch in the settings page and reload it.
+
+```json
+[
+  {
+    "id": "option-roundtrip",
+    "attempt": 1,
+    "observed": "Legacy and new profiles read off. A saved value survived create, update, duplicate, a repeated migration and the table rebuild.",
+    "revision": "8fc299751a70c794de5ce68d84787d4aa2e4d313 (since rewritten) plus the implementation of this package",
+    "digest": "f464ba51581206d63b03edc6d4f79bb2c19df2f7149744ebb1bb840cf3e79370",
+    "verdict": "pass",
+    "evidence": [
+      ".kandev/proof/quota-reset-resume/option.log"
+    ],
+    "sha256": {
+      ".kandev/proof/quota-reset-resume/option.log": "b496c699795e2e82e69d23dfb6f93dd1e314a72b7396d962c07228bd3e7c57c1"
+    }
+  },
+  {
+    "id": "option-roundtrip",
+    "attempt": 2,
+    "observed": "Legacy and new profiles read off. A saved value survived create, update, duplicate, a repeated migration and the table rebuild.",
+    "revision": "295305842679a9280da25607aec5f21f5e894310 plus the structured reset time and this package",
+    "digest": "719b8e2c8cadae752347df7767823d516e6775e2960e078d437e033c37336536",
+    "verdict": "pass",
+    "resolution": "Rechecked after the reset time became a separate change and the requirement for Cancel was reworded.",
+    "evidence": [
+      ".kandev/proof/quota-reset-resume/run2/option.log"
+    ],
+    "sha256": {
+      ".kandev/proof/quota-reset-resume/run2/option.log": "148b3d6524e12a001a33f22c8a266c58674e966ddf7fb1800588eff8097c0a45"
+    }
+  },
+  {
+    "id": "option-roundtrip",
+    "attempt": 3,
+    "observed": "Legacy and new profiles read off. A saved value survived create, update, duplicate, a repeated migration and the table rebuild.",
+    "revision": "295305842679a9280da25607aec5f21f5e894310 plus the structured reset time and this package",
+    "digest": "0ac3bb1e75aec52356ee928807148dffb4a95fac8dda3fa2744e5fa5852907e0",
+    "verdict": "pass",
+    "resolution": "Rechecked after the timing of the queue after Cancel was corrected.",
+    "evidence": [
+      ".kandev/proof/quota-reset-resume/run3/option.log"
+    ],
+    "sha256": {
+      ".kandev/proof/quota-reset-resume/run3/option.log": "b214aad42a66d550287abeb588bd7b0f3b75b826f92ac37e56a00f4cfb78d756"
+    }
+  }
+]
+```

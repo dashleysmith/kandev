@@ -649,6 +649,7 @@ session.file_review.update
 session.git.commits
 session.git.snapshots
 session.launch
+session.quota_resume.cancel
 session.recover
 session.rename
 session.reset_context

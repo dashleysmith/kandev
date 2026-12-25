@@ -91,6 +91,7 @@ func (r *StoreProfileResolver) ResolveProfile(ctx context.Context, profileID str
 		FallbackModel:                 profile.FallbackModel,
 		AutoFallback:                  profile.AutoFallback,
 		RequireExactModel:             profile.RequireExactModel,
+		ResumeAfterQuotaReset:         profile.ResumeAfterQuotaReset,
 		ConfigOptions:                 profile.ConfigOptions,
 		AutoApprove:                   profile.AutoApprove,
 		DangerouslySkipPermissions:    profile.DangerouslySkipPermissions,

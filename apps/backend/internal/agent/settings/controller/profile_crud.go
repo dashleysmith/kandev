@@ -89,18 +89,19 @@ func (c *Controller) agentNameForProfile(ctx context.Context, profile *models.Ag
 }
 
 type CreateProfileRequest struct {
-	ExecutionGrade    string
-	AgentID           string
-	Name              string
-	Model             string
-	FallbackModel     string
-	AutoFallback      bool
-	RequireExactModel bool
-	Mode              string
-	ConfigOptions     map[string]string
-	AllowIndexing     bool
-	AutoApprove       bool
-	CLIPassthrough    bool
+	ExecutionGrade        string
+	AgentID               string
+	Name                  string
+	Model                 string
+	FallbackModel         string
+	AutoFallback          bool
+	RequireExactModel     bool
+	ResumeAfterQuotaReset bool
+	Mode                  string
+	ConfigOptions         map[string]string
+	AllowIndexing         bool
+	AutoApprove           bool
+	CLIPassthrough        bool
 	// CLIFlags is the explicit list to persist. When nil, the profile is
 	// seeded from the agent's curated PermissionSettings() list so a fresh
 	// profile opens with the agent's recommended flags (all disabled by
@@ -238,6 +239,7 @@ func (c *Controller) CreateProfile(ctx context.Context, req CreateProfileRequest
 		FallbackModel:                 strings.TrimSpace(req.FallbackModel),
 		AutoFallback:                  req.AutoFallback,
 		RequireExactModel:             req.RequireExactModel,
+		ResumeAfterQuotaReset:         req.ResumeAfterQuotaReset,
 		Mode:                          mode,
 		ConfigOptions:                 profileconfig.SanitizeConfigOptions(req.ConfigOptions),
 		AllowIndexing:                 req.AllowIndexing,
@@ -592,18 +594,19 @@ func boolValue(value *bool) bool {
 }
 
 type UpdateProfileRequest struct {
-	ExecutionGrade    *string
-	ID                string
-	Name              *string
-	Model             *string
-	FallbackModel     *string
-	AutoFallback      *bool
-	RequireExactModel *bool
-	Mode              *string
-	ConfigOptions     *map[string]string
-	AllowIndexing     *bool
-	AutoApprove       *bool
-	CLIPassthrough    *bool
+	ExecutionGrade        *string
+	ID                    string
+	Name                  *string
+	Model                 *string
+	FallbackModel         *string
+	AutoFallback          *bool
+	RequireExactModel     *bool
+	ResumeAfterQuotaReset *bool
+	Mode                  *string
+	ConfigOptions         *map[string]string
+	AllowIndexing         *bool
+	AutoApprove           *bool
+	CLIPassthrough        *bool
 	// Enabled replaces the value when non-nil. Nil means "leave unchanged".
 	Enabled *bool
 	// CLIFlags replaces the entire list when non-nil. Nil means "leave
@@ -637,7 +640,7 @@ func (req UpdateProfileRequest) touchesProvider() bool {
 
 func enabledOnlyUpdate(req UpdateProfileRequest) bool {
 	return req.Enabled != nil && req.Name == nil && req.Model == nil &&
-		req.ExecutionGrade == nil && req.FallbackModel == nil && req.AutoFallback == nil && req.RequireExactModel == nil && req.Mode == nil &&
+		req.ExecutionGrade == nil && req.FallbackModel == nil && req.AutoFallback == nil && req.RequireExactModel == nil && req.ResumeAfterQuotaReset == nil && req.Mode == nil &&
 		req.ConfigOptions == nil && req.AllowIndexing == nil && req.AutoApprove == nil &&
 		req.CLIPassthrough == nil && req.CLIFlags == nil && req.EnvVars == nil &&
 		req.CommandPrefix == nil && !req.touchesProvider() && req.CursorMCPAuthEnabled == nil &&
@@ -748,6 +751,9 @@ func (c *Controller) UpdateProfile(ctx context.Context, req UpdateProfileRequest
 	}
 	if req.RequireExactModel != nil {
 		profile.RequireExactModel = *req.RequireExactModel
+	}
+	if req.ResumeAfterQuotaReset != nil {
+		profile.ResumeAfterQuotaReset = *req.ResumeAfterQuotaReset
 	}
 	if req.Mode != nil {
 		profile.Mode = *req.Mode
@@ -1156,6 +1162,7 @@ func duplicateClone(source *models.AgentProfile) *models.AgentProfile {
 		FallbackModel:                 strings.TrimSpace(source.FallbackModel),
 		AutoFallback:                  source.AutoFallback,
 		RequireExactModel:             source.RequireExactModel,
+		ResumeAfterQuotaReset:         source.ResumeAfterQuotaReset,
 		Mode:                          source.Mode,
 		ConfigOptions:                 profileconfig.SanitizeConfigOptions(cloneStringMap(source.ConfigOptions)),
 		AllowIndexing:                 source.AllowIndexing,
@@ -1753,6 +1760,7 @@ func toProfileDTO(profile *models.AgentProfile) dto.AgentProfileDTO {
 		FallbackModel:                 profile.FallbackModel,
 		AutoFallback:                  profile.AutoFallback,
 		RequireExactModel:             profile.RequireExactModel,
+		ResumeAfterQuotaReset:         profile.ResumeAfterQuotaReset,
 		Mode:                          profile.Mode,
 		ConfigOptions:                 profileconfig.SanitizeConfigOptions(profile.ConfigOptions),
 		AllowIndexing:                 profile.AllowIndexing,

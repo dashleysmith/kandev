@@ -1,6 +1,6 @@
 ---
 created: 2026-12-25
-status: in_progress
+status: implemented
 requirements:
   - REQ-PLATFORM-QUOTA-RESUME-001
   - REQ-PLATFORM-QUOTA-RESUME-002
@@ -101,6 +101,15 @@ Stopped, on both:
 | Send a message to continue.                                   [Dismiss] |
 ```
 
+With a provider wait, `AC-PLATFORM-QUOTA-RESUME-005.4`, its notice gets one more
+line on both layouts:
+
+```text
+| (clock) Claude usage limit reached                           [Try now] |
+|         Resets at 8:00 PM. Messages you send will wait until then.     |
+|         Resumes automatically at 8:01 PM.                     [Cancel] |
+```
+
 `UI-02: Profile option`, in the profile editor below the model fallback fields,
 `AC-PLATFORM-QUOTA-RESUME-001.1`. The phone layout is the same column:
 
@@ -120,7 +129,9 @@ can repeat a step.
 | 001.2-001.4, 004.1-004.2 | `quota_resume_test.go`: start, eligibility and repeated limits |
 | 002.1-002.6 | `quota_resume_dispatch_test.go`: timing, distance, one message, native identity, unknown delivery, restart |
 | 003.1-003.3 | `quota_resume_dispatch_test.go`: endings and queued messages |
+| 002.7, 003.4-003.5 | `quota_resume_provider_wait_test.go`: one message with both waits, **Try now**, a stopped session |
 | 005.1-005.3 | `quota-resume-notice.test.tsx` and the browser journey |
+| 005.4 | `provider-wait-notice.test.tsx` |
 
 ## E2E tests
 
@@ -130,13 +141,17 @@ the real delay of one minute.
 
 ## Work orders
 
-- [ ] [Task 01: Profile option](task-01-profile-option.md)
-- [ ] [Task 02: Wait and resume](task-02-wait-and-resume.md)
-- [ ] [Task 03: Session notice and journey](task-03-session-notice.md)
+- [x] [Task 01: Profile option](task-01-profile-option.md)
+- [x] [Task 02: Wait and resume](task-02-wait-and-resume.md)
+- [x] [Task 03: Session notice and journey](task-03-session-notice.md)
 
 ## Verification results
 
-Pending.
+All three work orders passed their checks. Their results are in
+[Task 01](task-01-profile-option.md#results),
+[Task 02](task-02-wait-and-resume.md#results) and
+[Task 03](task-03-session-notice.md#results). No real provider account was used.
+The backend lint and the PostgreSQL matrix are left to CI.
 
 ## Risks
 

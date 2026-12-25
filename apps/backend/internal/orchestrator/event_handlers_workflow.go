@@ -6375,6 +6375,9 @@ func (s *Service) drainQueuedMessageForPromptableSessionLockedWithWakeupHoldPoli
 		return queueDrainPaused
 	}
 	if !allowWakeupHold {
+		if s.quotaResumeHoldsQueue(ctx, sessionID) {
+			return queueDrainPaused
+		}
 		blocked, err := s.wakeupHoldBlocksAutomaticContinuation(ctx, sessionID)
 		if err != nil {
 			s.logger.Warn("pausing queued prompt drain because the wakeup hold could not be read",

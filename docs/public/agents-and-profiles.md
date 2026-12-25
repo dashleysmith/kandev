@@ -1157,7 +1157,9 @@ sending messages: Kandev queues them and delivers them after the wait ends.
 If the limit ended early, for example after you upgraded your plan, select
 **Try now** in the notice. Kandev permits one turn in that session. The turn
 uses the next queued message, or your next message if the queue has auto-run
-off or is empty.
+off or is empty. If the profile also
+[resumes after a quota reset](#resume-after-a-quota-reset), the message that is
+sent replaces the automatic resume.
 
 - If the turn completes without a provider error, every session waiting on the
   same resource can continue.
@@ -1373,6 +1375,30 @@ being applied, Resume can wait up to 10 seconds. Its control stays busy during
 the check. If the wait expires or the evidence cannot be verified, delivery
 stays blocked. You can try Resume again after the connection or storage issue
 is resolved.
+
+### Resume after a quota reset
+
+By default, a session that stops at a provider usage limit waits for your next
+message. Enable **Resume after quota reset** on an agent profile to let Kandev
+continue such a session:
+
+- The session waits until about one minute after the reset time that the
+  provider reported. When several sessions are due, they start a few seconds
+  apart. The wait also survives a restart of Kandev.
+- Kandev then sends one short message to the same conversation. It says that the
+  usage limit interrupted the turn, and asks the agent to check what is already
+  done before it repeats anything. Kandev does not send your interrupted prompt
+  again.
+- When the limit is reached again, the session waits only if the provider reports
+  a later reset time. Otherwise it stops and tells you.
+
+The option needs a reset time and a saved conversation. Without them, and for a
+missing sign-in or an account hold, the session stops as before. Office agents,
+automation tasks, dynamic profiles, and CLI Passthrough sessions do not use the
+option. When the notice of a
+[waiting provider](#send-messages-while-a-fixed-profile-waits) is shown, it also
+contains the resume time and **Cancel**. For the ways to end a wait, see
+[recovery after a failed turn](sessions-and-review.md#manage-session-state).
 
 ### Monitor capability and subscription status
 

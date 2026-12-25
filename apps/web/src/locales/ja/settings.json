@@ -85,6 +85,8 @@
   "requireExactModelInfoLabel": "完全一致モデル要件を説明",
   "requireExactModelHelpTitle": "完全一致モデル必須",
   "requireExactModelHelp": "設定したモデルが公開されていない、または適用できないとセッションは失敗します。自動フォールバック設定と明示的フォールバック設定は保存されたままですが、無効です。",
+  "resumeAfterQuotaReset": "クォータのリセット後に再開",
+  "resumeAfterQuotaResetHelper": "リセット時刻がわかる使用量上限でエージェントが停止した場合、待機し、リセットの約1分後に同じ会話で続行するよう依頼します。不在の間もクォータを消費し、エージェントが手順を繰り返す場合があります。",
   "autoStartLanguageServer": "{{language}} の言語サーバーを自動開始",
   "builtIn": "内蔵",
   "builtInBrowserPanel": "内蔵ブラウザーパネル",

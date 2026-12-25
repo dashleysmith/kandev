@@ -219,6 +219,21 @@
           "settings_href": "/settings/agents"
         },
         {
+          "key": "agent_profile.resume_after_quota_reset",
+          "field_path": "resume_after_quota_reset",
+          "label": "resume_after_quota_reset",
+          "description": "Wait for a reported quota reset, then ask the agent to continue in the same conversation.",
+          "json_type": "boolean",
+          "support": "supported",
+          "classification": "writable",
+          "owner": "agent-settings",
+          "writable": true,
+          "validator": "agent-settings.profile",
+          "authority": "org.config.manage",
+          "change_timing": "future_sessions",
+          "settings_href": "/settings/agents"
+        },
+        {
           "key": "agent_profile.mode",
           "field_path": "mode",
           "label": "mode",
@@ -6147,7 +6162,8 @@
       "provider_base_url",
       "provider_kind",
       "removed_workspace_secret_slot_ids",
-      "require_exact_model"
+      "require_exact_model",
+      "resume_after_quota_reset"
     ],
     "user_settings": [
       "agent_generated_task_titles",

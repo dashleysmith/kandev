@@ -163,7 +163,12 @@ func TestSilentCancellation_SendNowReplacesFailingTurn(t *testing.T) {
 	require.Equal(t, []string{"replacement prompt"}, prompts)
 	require.Zero(t, launchCalls.Load())
 	require.Zero(t, resumeCalls.Load())
-	requireNoCancelGuardReferences(t, svc, "s1")
+	// The accepted prompt releases the guard after its bookkeeping.
+	require.Eventually(t, func() bool {
+		svc.cancelInFlightMu.Lock()
+		defer svc.cancelInFlightMu.Unlock()
+		return svc.cancelInFlight["s1"] == nil
+	}, 5*time.Second, time.Millisecond, "the cancellation guard must be released")
 }
 
 type failingTurnReconciler struct {

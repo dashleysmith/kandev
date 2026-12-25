@@ -301,6 +301,7 @@ export function normalizeAgentProfile(raw: unknown): AgentProfile {
     fallbackModel: pickString(profile, "fallbackModel", "fallback_model"),
     autoFallback: pickBool(profile, "autoFallback", "auto_fallback"),
     requireExactModel: pickBool(profile, "requireExactModel", "require_exact_model"),
+    resumeAfterQuotaReset: pickBool(profile, "resumeAfterQuotaReset", "resume_after_quota_reset"),
     mode: (profile.mode as string | undefined) ?? undefined,
     configOptions: pickConfigOptions(profile),
     allowIndexing: pickBool(profile, "allowIndexing", "allow_indexing"),
@@ -429,6 +430,7 @@ export function toAgentProfilePayload(
   setPayloadField(payload, "fallback_model", profile.fallbackModel);
   setPayloadField(payload, "auto_fallback", profile.autoFallback);
   setPayloadField(payload, "require_exact_model", profile.requireExactModel);
+  setPayloadField(payload, "resume_after_quota_reset", profile.resumeAfterQuotaReset);
   setPayloadField(payload, "mode", profile.mode);
   setPayloadField(payload, "config_options", profile.configOptions);
   setPayloadField(payload, "allow_indexing", profile.allowIndexing);

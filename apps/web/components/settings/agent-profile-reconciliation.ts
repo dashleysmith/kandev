@@ -7,6 +7,7 @@ const EDITABLE_FIELDS = [
   "fallbackModel",
   "autoFallback",
   "requireExactModel",
+  "resumeAfterQuotaReset",
   "mode",
   "configOptions",
   "allowIndexing",

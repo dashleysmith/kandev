@@ -577,6 +577,7 @@ type CreateAgentProfileRequest struct {
 	ProviderBaseUrl                 *string                `json:"provider_base_url,omitempty"`
 	ProviderKind                    *string                `json:"provider_kind,omitempty"`
 	RequireExactModel               *bool                  `json:"require_exact_model,omitempty"`
+	ResumeAfterQuotaReset           *bool                  `json:"resume_after_quota_reset,omitempty"`
 }
 
 // CreateMCPServerRequest defines model for CreateMCPServerRequest.
@@ -756,21 +757,22 @@ type ManagedAgent struct {
 
 // ManagedAgentProfile defines model for ManagedAgentProfile.
 type ManagedAgentProfile struct {
-	AgentDisplayName  *string                       `json:"agent_display_name,omitempty"`
-	AgentId           string                        `json:"agent_id"`
-	AutoFallback      bool                          `json:"auto_fallback"`
-	CreatedAt         *time.Time                    `json:"created_at,omitempty"`
-	Enabled           bool                          `json:"enabled"`
-	Execution         *ManagedAgentProfileExecution `json:"execution,omitempty"`
-	FallbackModel     *string                       `json:"fallback_model,omitempty"`
-	Id                string                        `json:"id"`
-	Kind              string                        `json:"kind"`
-	Model             string                        `json:"model"`
-	Name              string                        `json:"name"`
-	RequireExactModel bool                          `json:"require_exact_model"`
-	Role              *string                       `json:"role,omitempty"`
-	UpdatedAt         *time.Time                    `json:"updated_at,omitempty"`
-	WorkspaceId       *string                       `json:"workspace_id,omitempty"`
+	AgentDisplayName      *string                       `json:"agent_display_name,omitempty"`
+	AgentId               string                        `json:"agent_id"`
+	AutoFallback          bool                          `json:"auto_fallback"`
+	CreatedAt             *time.Time                    `json:"created_at,omitempty"`
+	Enabled               bool                          `json:"enabled"`
+	Execution             *ManagedAgentProfileExecution `json:"execution,omitempty"`
+	FallbackModel         *string                       `json:"fallback_model,omitempty"`
+	Id                    string                        `json:"id"`
+	Kind                  string                        `json:"kind"`
+	Model                 string                        `json:"model"`
+	Name                  string                        `json:"name"`
+	RequireExactModel     bool                          `json:"require_exact_model"`
+	ResumeAfterQuotaReset bool                          `json:"resume_after_quota_reset"`
+	Role                  *string                       `json:"role,omitempty"`
+	UpdatedAt             *time.Time                    `json:"updated_at,omitempty"`
+	WorkspaceId           *string                       `json:"workspace_id,omitempty"`
 }
 
 // ManagedAgentProfileExecution defines model for ManagedAgentProfileExecution.
@@ -1259,6 +1261,7 @@ type UpdateAgentProfileRequest struct {
 	ProviderKind                    *string                `json:"provider_kind,omitempty"`
 	RemovedWorkspaceSecretSlotIds   *[]string              `json:"removed_workspace_secret_slot_ids,omitempty"`
 	RequireExactModel               *bool                  `json:"require_exact_model,omitempty"`
+	ResumeAfterQuotaReset           *bool                  `json:"resume_after_quota_reset,omitempty"`
 }
 
 // UpdateMCPServerRequest defines model for UpdateMCPServerRequest.

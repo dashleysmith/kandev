@@ -4040,5 +4040,12 @@
   "providerWaitHoldBody": "Les messages envoyés attendront la levée du blocage du compte.",
   "providerWaitTryNow": "Réessayer maintenant",
   "providerWaitTrying": "Nouvel essai",
-  "providerWaitRetryFailed": "Impossible de réessayer. Vérifiez votre connexion."
+  "providerWaitRetryFailed": "Impossible de réessayer. Vérifiez votre connexion.",
+  "quotaResumeWaiting": "Limite d'utilisation atteinte. Reprise automatique : {{time}}.",
+  "quotaResumeAt": "Reprise automatique : {{time}}.",
+  "quotaResumeCancel": "Annuler la reprise automatique",
+  "quotaResumeCancelFailed": "Impossible d'annuler la reprise automatique.",
+  "quotaResumeNoNewResetTime": "La limite d'utilisation a de nouveau été atteinte sans nouvelle heure de réinitialisation. Envoyez un message pour continuer.",
+  "quotaResumeNotResumed": "La limite d'utilisation a été réinitialisée, mais Kandev n'a pas pu reprendre la session. Envoyez un message pour continuer.",
+  "quotaResumeDeliveryUnknown": "Kandev n'a pas pu confirmer que l'agent a reçu le message de reprise. Vérifiez la conversation avant d'envoyer un autre message."
 }

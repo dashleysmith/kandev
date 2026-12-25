@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TaskSession } from "@/lib/types/http";
 import { ProviderWaitNotice } from "./provider-wait-notice";
+import { QuotaResumeNotice } from "./quota-resume-notice";
 
 // The hook returns its context for every composer with a provider, with or
 // without an active recovery card.
@@ -13,6 +14,7 @@ const request = vi.hoisted(() => vi.fn());
 vi.mock("./session-recovery-context", () => ({
   useSessionComposerRecovery: () => recovery.current,
 }));
+vi.mock("@/components/toast-provider", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock("./composer-disclosure", () => ({ useComposerActivity: activity }));
 const connection = vi.hoisted(() => ({ status: "connected" }));
 vi.mock("@/lib/ws/connection", () => ({
@@ -119,5 +121,59 @@ describe("ProviderWaitNotice", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Try now" })).toBeTruthy());
     expect(screen.queryByRole("alert")).toBeNull();
     expect(request).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("ProviderWaitNotice with an automatic resume", () => {
+  const waiting = { id: "wait-1", state: "waiting", resume_at: "2999-01-01T00:01:00Z" };
+
+  function renderBoth(wait: Record<string, unknown> | null, quotaResume: unknown) {
+    const both = session(wait);
+    both.metadata = { ...both.metadata, quota_resume: quotaResume };
+    render(
+      <>
+        <QuotaResumeNotice session={both} />
+        <ProviderWaitNotice session={both} />
+      </>,
+    );
+  }
+
+  beforeEach(() => {
+    recovery.current = IDLE_RECOVERY;
+  });
+
+  it("is the only notice, with both actions", async () => {
+    request.mockResolvedValue({ success: true });
+    renderBoth({ code: "quota_limited", reset_at: FUTURE }, waiting);
+
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    expect(notice()?.textContent).toContain("Resumes automatically at");
+    expect(notice()?.textContent?.match(/usage limit reached/gi)).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Try now" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel automatic resume" }));
+    await waitFor(() =>
+      expect(request).toHaveBeenCalledWith("session.quota_resume.cancel", {
+        session_id: "session-1",
+        quota_resume_id: "wait-1",
+      }),
+    );
+  });
+
+  it("explains a stopped resume in the same notice", () => {
+    renderBoth(
+      { code: "quota_limited", reset_at: FUTURE },
+      { id: "wait-1", state: "stopped", reason: "not_resumed" },
+    );
+
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    expect(notice()?.textContent).toContain("could not resume");
+    expect(screen.getByRole("button", { name: "Dismiss" })).toBeTruthy();
+  });
+
+  it("leaves the automatic resume its own notice once the provider wait ends", () => {
+    renderBoth(null, waiting);
+
+    expect(notice()).toBeNull();
+    expect(screen.getByTestId("quota-resume-notice")).toBeTruthy();
   });
 });

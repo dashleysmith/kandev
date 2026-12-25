@@ -1369,6 +1369,7 @@ func (a *lifecycleAdapter) ResolveAgentProfile(ctx context.Context, profileID st
 		FallbackModel:              info.FallbackModel,
 		AutoFallback:               info.AutoFallback,
 		RequireExactModel:          info.RequireExactModel,
+		ResumeAfterQuotaReset:      info.ResumeAfterQuotaReset,
 		ConfigOptions:              info.ConfigOptions,
 		AutoApprove:                info.AutoApprove,
 		DangerouslySkipPermissions: info.DangerouslySkipPermissions,

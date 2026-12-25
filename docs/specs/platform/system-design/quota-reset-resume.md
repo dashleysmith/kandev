@@ -28,9 +28,9 @@ explains why this is separate from continuation and from dynamic routing.
 | --- | --- |
 | `REQ-PLATFORM-QUOTA-RESUME-001` | [Option](#option), [Reset time](#reset-time), [Starting a wait](#starting-a-wait) |
 | `REQ-PLATFORM-QUOTA-RESUME-002` | [Worker](#worker), [Dispatch](#dispatch), [Restart](#restart) |
-| `REQ-PLATFORM-QUOTA-RESUME-003` | [Ending a wait](#ending-a-wait), [Queued messages](#queued-messages) |
+| `REQ-PLATFORM-QUOTA-RESUME-003` | [Ending a wait](#ending-a-wait), [Queued messages](#queued-messages), [Provider wait](#provider-wait) |
 | `REQ-PLATFORM-QUOTA-RESUME-004` | [Starting a wait](#starting-a-wait) |
-| `REQ-PLATFORM-QUOTA-RESUME-005` | [Session notice](#session-notice) |
+| `REQ-PLATFORM-QUOTA-RESUME-005` | [Session notice](#session-notice), [Provider wait](#provider-wait) |
 
 ## Option
 
@@ -86,7 +86,8 @@ state, so the state event already carries the record.
 A wait needs `CodeQuotaLimited` with `ConfHigh`, a reset time that is in the
 future and at most 32 days ahead, the option, and a known provider conversation.
 The rule does not name providers. Office, automation, dynamic and passthrough
-sessions and archived tasks are excluded.
+sessions and archived tasks are excluded, and so is a session with a cancellation
+in flight or a [wakeup hold](../../agents/system-design/wakeup-hold.md).
 
 A record that is still `waiting` or `stopped` belongs to a repeated delivery of
 the same failure and stays unchanged, because any accepted prompt removes it.
@@ -113,10 +114,11 @@ tries again a minute later, according to this table:
 
 | Condition | Result |
 | --- | --- |
-| Session finished, option off, task archived, step changed, or conversation replaced | End the wait |
+| Session finished or held by a Stop, option off, task archived, step changed, or conversation replaced | End the wait |
 | Task or profile cannot be read | Count an attempt |
 | Open question, permission request or recovery block | End the wait |
-| Session busy, or no session capacity | Try again after a minute |
+| Session busy, no session capacity, or provider suspended with a known end | Try again after a minute |
+| Provider account held until its owner releases it | Count an attempt |
 | Queue that runs automatically and holds a user message | Drain it in place of the resume message |
 | Runtime alive | `promptTask` with the live execution fence |
 | Runtime gone | Resume with `RequiredNativeConversationID`, then `promptTask` |
@@ -156,6 +158,27 @@ prompt, do not replace the resume message and follow the resumed turn. When
 Auto-run is off, the user parked the queue. The queue then stays parked and the
 resume message is sent, which matches an uninterrupted turn.
 
+## Provider wait
+
+With `features.dynamicAgentRouting` on, a usage limit can also suspend the
+[provider resource](../../agents/system-design/dynamic-circuit-health.md) of a
+fixed profile. That wait belongs to the resource and holds messages, but it never
+asks a stopped session to go on. This wait belongs to the session. Both can exist
+at once, and they share one notice and send one message:
+
+- A failure that starts this wait also records the provider wait, if the resource
+  is suspended, so that **Try now** is available.
+- The end of the provider wait requests an ordinary queue drain. The hold above
+  stops it until `resume_at`, when the worker sends one message.
+- **Try now** permits one turn. The hold yields to that permission, and the
+  accepted message ends this wait. With an empty or parked queue nothing is sent,
+  and this wait goes on.
+- A message that the user sends ends this wait. It stays queued for the provider
+  wait, which delivers it.
+
+The reset time comes from the failure of the session. The retry time of the
+resource can be a backoff, so it never starts a wait.
+
 ## Ending a wait
 
 The record ends with the events that end a storage auto-resume: user prompt
@@ -194,6 +217,10 @@ composer, with the other status notices. It shows the local resume time and
 `session.state_changed`, which carries the session metadata. A record that ended is
 sent as `null`, because the browser merges metadata by key. The quota card in
 the transcript is history and stays unchanged.
+
+`ProviderWaitNotice` renders the same text and button as a line of its own while
+it is visible, and `QuotaResumeNotice` renders nothing then. Both read
+`useVisibleProviderWait`, so exactly one of them shows the record.
 
 The row wraps on phones, and its button uses the shared touch size.
 

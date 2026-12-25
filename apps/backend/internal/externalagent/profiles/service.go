@@ -142,21 +142,22 @@ type Agent struct {
 // profile options. Execution settings appear only for callers that hold the
 // configure_execution grant.
 type Profile struct {
-	ID                string     `json:"id"`
-	AgentID           string     `json:"agent_id"`
-	Kind              string     `json:"kind"`
-	Name              string     `json:"name"`
-	Role              string     `json:"role,omitempty"`
-	AgentDisplayName  string     `json:"agent_display_name,omitempty"`
-	Model             string     `json:"model"`
-	FallbackModel     string     `json:"fallback_model,omitempty"`
-	AutoFallback      bool       `json:"auto_fallback"`
-	RequireExactModel bool       `json:"require_exact_model"`
-	Enabled           bool       `json:"enabled"`
-	WorkspaceID       string     `json:"workspace_id,omitempty"`
-	Execution         *Execution `json:"execution,omitempty"`
-	CreatedAt         time.Time  `json:"created_at"`
-	UpdatedAt         time.Time  `json:"updated_at"`
+	ID                    string     `json:"id"`
+	AgentID               string     `json:"agent_id"`
+	Kind                  string     `json:"kind"`
+	Name                  string     `json:"name"`
+	Role                  string     `json:"role,omitempty"`
+	AgentDisplayName      string     `json:"agent_display_name,omitempty"`
+	Model                 string     `json:"model"`
+	FallbackModel         string     `json:"fallback_model,omitempty"`
+	AutoFallback          bool       `json:"auto_fallback"`
+	RequireExactModel     bool       `json:"require_exact_model"`
+	ResumeAfterQuotaReset bool       `json:"resume_after_quota_reset"`
+	Enabled               bool       `json:"enabled"`
+	WorkspaceID           string     `json:"workspace_id,omitempty"`
+	Execution             *Execution `json:"execution,omitempty"`
+	CreatedAt             time.Time  `json:"created_at"`
+	UpdatedAt             time.Time  `json:"updated_at"`
 }
 
 // FieldSet records raw JSON member presence. The HTTP adapter must populate it
@@ -214,7 +215,7 @@ type CreateOfficeProfileRequest struct {
 }
 
 var executionFields = map[string]struct{}{
-	"execution_grade": {}, "auto_fallback": {}, "require_exact_model": {}, "mode": {},
+	"execution_grade": {}, "auto_fallback": {}, "require_exact_model": {}, "resume_after_quota_reset": {}, "mode": {},
 	"config_options": {}, "allow_indexing": {}, "auto_approve": {}, "cli_passthrough": {},
 	"enabled": {}, "cli_flags": {}, "env_vars": {}, "command_prefix": {},
 	"removed_workspace_secret_slot_ids": {},
@@ -702,7 +703,7 @@ func containsExecutionField(fields FieldSet) bool {
 
 var globalCreateFields = fieldsSet(
 	"agent_id", "name", "model", "fallback_model",
-	"execution_grade", "auto_fallback", "require_exact_model", "mode", "config_options",
+	"execution_grade", "auto_fallback", "require_exact_model", "resume_after_quota_reset", "mode", "config_options",
 	"allow_indexing", "auto_approve", "cli_passthrough", "cli_flags",
 	"command_prefix", "provider_kind", "provider_base_url",
 	"provider_api_key_secret_id", "provider_api_key_workspace_provided",
@@ -713,7 +714,7 @@ var globalCreateFields = fieldsSet(
 
 var globalUpdateFields = fieldsSet(
 	"id", "name", "model", "fallback_model",
-	"execution_grade", "auto_fallback", "require_exact_model", "mode", "config_options",
+	"execution_grade", "auto_fallback", "require_exact_model", "resume_after_quota_reset", "mode", "config_options",
 	"allow_indexing", "auto_approve", "cli_passthrough", "enabled", "cli_flags",
 	"command_prefix", "provider_kind", "provider_base_url", "provider_api_key_secret_id",
 	"provider_api_key_workspace_provided", "provider_api_key_workspace_slot_id",
@@ -757,7 +758,7 @@ func hasOfficeExecutionInput(request CreateOfficeProfileRequest) bool {
 
 func createTouchesExecution(request controller.CreateProfileRequest) bool {
 	return anyValueSet(
-		request.ExecutionGrade != "", request.AutoFallback, request.RequireExactModel,
+		request.ExecutionGrade != "", request.AutoFallback, request.RequireExactModel, request.ResumeAfterQuotaReset,
 		request.Mode != "", request.ConfigOptions != nil, request.AllowIndexing,
 		request.AutoApprove, request.CLIPassthrough, request.CLIFlags != nil,
 		request.EnvVars != nil, request.DevinSandboxInherited, request.CommandPrefix != "",
@@ -771,7 +772,7 @@ func createTouchesExecution(request controller.CreateProfileRequest) bool {
 
 func updateTouchesExecution(request controller.UpdateProfileRequest) bool {
 	return anyValueSet(
-		request.ExecutionGrade != nil, request.AutoFallback != nil, request.RequireExactModel != nil,
+		request.ExecutionGrade != nil, request.AutoFallback != nil, request.RequireExactModel != nil, request.ResumeAfterQuotaReset != nil,
 		request.Mode != nil, request.ConfigOptions != nil, request.AllowIndexing != nil,
 		request.AutoApprove != nil, request.CLIPassthrough != nil, request.Enabled != nil,
 		request.CLIFlags != nil, request.EnvVars != nil, request.CommandPrefix != nil,
@@ -829,7 +830,8 @@ func projectProfile(profile *dto.AgentProfileDTO) Profile {
 		ID: profile.ID, AgentID: profile.AgentID, Kind: profile.Kind, Name: profile.Name,
 		AgentDisplayName: profile.AgentDisplayName, Model: profile.Model, FallbackModel: profile.FallbackModel,
 		AutoFallback: profile.AutoFallback, RequireExactModel: profile.RequireExactModel,
-		Enabled: profile.Enabled, WorkspaceID: profile.WorkspaceID,
+		ResumeAfterQuotaReset: profile.ResumeAfterQuotaReset,
+		Enabled:               profile.Enabled, WorkspaceID: profile.WorkspaceID,
 		CreatedAt: profile.CreatedAt, UpdatedAt: profile.UpdatedAt,
 	}
 }
@@ -847,7 +849,7 @@ func projectOfficeProfile(profile *officemodels.AgentInstance) Profile {
 		Role:             string(profile.Role),
 		AgentDisplayName: profile.AgentDisplayName, Model: profile.Model,
 		FallbackModel: profile.FallbackModel, AutoFallback: profile.AutoFallback,
-		RequireExactModel: profile.RequireExactModel, Enabled: profile.Enabled,
+		RequireExactModel: profile.RequireExactModel, ResumeAfterQuotaReset: profile.ResumeAfterQuotaReset, Enabled: profile.Enabled,
 		WorkspaceID: profile.WorkspaceID, CreatedAt: profile.CreatedAt, UpdatedAt: profile.UpdatedAt,
 	}
 }
@@ -860,7 +862,7 @@ func officeProfileDTO(profile *officemodels.AgentInstance) *dto.AgentProfileDTO 
 		ID: profile.ID, AgentID: profile.AgentID, Name: profile.Name,
 		AgentDisplayName: profile.AgentDisplayName, Model: profile.Model,
 		FallbackModel: profile.FallbackModel, AutoFallback: profile.AutoFallback,
-		RequireExactModel: profile.RequireExactModel, Enabled: profile.Enabled,
+		RequireExactModel: profile.RequireExactModel, ResumeAfterQuotaReset: profile.ResumeAfterQuotaReset, Enabled: profile.Enabled,
 		WorkspaceID: profile.WorkspaceID, CreatedAt: profile.CreatedAt, UpdatedAt: profile.UpdatedAt,
 	}
 }

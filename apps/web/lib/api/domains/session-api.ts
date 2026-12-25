@@ -169,6 +169,16 @@ export async function renameSession(sessionId: string, name: string): Promise<vo
   await client.request("session.rename", { session_id: sessionId, name });
 }
 
+/** End the wait for a quota reset, or dismiss the notice of a wait that stopped. */
+export async function cancelQuotaResume(sessionId: string, quotaResumeId: string): Promise<void> {
+  const client = getWebSocketClient();
+  if (!client) throw new Error("WebSocket unavailable");
+  await client.request("session.quota_resume.cancel", {
+    session_id: sessionId,
+    quota_resume_id: quotaResumeId,
+  });
+}
+
 // Session operations
 export async function listTaskSessions(taskId: string, options?: ApiRequestOptions) {
   return fetchJson<TaskSessionsResponse>(`/api/v1/tasks/${taskId}/sessions`, options);

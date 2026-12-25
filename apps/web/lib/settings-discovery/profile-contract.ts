@@ -22,6 +22,7 @@ export const PROFILE_EDITABLE_FIELD_PATHS = [
   "fallback_model",
   "auto_fallback",
   "require_exact_model",
+  "resume_after_quota_reset",
   "mode",
   "config_options",
   "allow_indexing",

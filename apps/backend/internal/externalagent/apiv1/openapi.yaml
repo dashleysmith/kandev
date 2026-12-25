@@ -2278,7 +2278,7 @@ components:
           $ref: '#/components/schemas/ManagedAgentProfile'
     ManagedAgentProfile:
       type: object
-      required: [id, agent_id, kind, name, model, auto_fallback, require_exact_model, enabled]
+      required: [id, agent_id, kind, name, model, auto_fallback, require_exact_model, resume_after_quota_reset, enabled]
       properties:
         id:
           type: string
@@ -2299,6 +2299,8 @@ components:
         auto_fallback:
           type: boolean
         require_exact_model:
+          type: boolean
+        resume_after_quota_reset:
           type: boolean
         enabled:
           type: boolean
@@ -2591,6 +2593,8 @@ components:
           type: boolean
         require_exact_model:
           type: boolean
+        resume_after_quota_reset:
+          type: boolean
         mode:
           type: string
         config_options:
@@ -2654,6 +2658,8 @@ components:
         auto_fallback:
           type: boolean
         require_exact_model:
+          type: boolean
+        resume_after_quota_reset:
           type: boolean
         mode:
           type: string

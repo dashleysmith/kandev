@@ -632,6 +632,7 @@ type createAgentProfileRequest struct {
 	FallbackModel           string                 `json:"fallback_model,omitempty"`
 	AutoFallback            bool                   `json:"auto_fallback"`
 	RequireExactModel       bool                   `json:"require_exact_model"`
+	ResumeAfterQuotaReset   bool                   `json:"resume_after_quota_reset"`
 	CursorMCPAuthEnabled    *bool                  `json:"cursor_mcp_auth_enabled,omitempty"`
 	CursorPluginsMCPEnabled *bool                  `json:"cursor_plugins_mcp_enabled,omitempty"`
 	Mode                    string                 `json:"mode,omitempty"`
@@ -668,6 +669,7 @@ func (h *Handlers) httpCreateAgent(c *gin.Context) {
 			FallbackModel:           profile.FallbackModel,
 			AutoFallback:            profile.AutoFallback,
 			RequireExactModel:       profile.RequireExactModel,
+			ResumeAfterQuotaReset:   profile.ResumeAfterQuotaReset,
 			CursorMCPAuthEnabled:    profile.CursorMCPAuthEnabled,
 			CursorPluginsMCPEnabled: profile.CursorPluginsMCPEnabled,
 			Mode:                    profile.Mode,

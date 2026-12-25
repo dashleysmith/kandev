@@ -5,12 +5,12 @@ import { IconAlertTriangle, IconClock, IconLoader2 } from "@tabler/icons-react";
 import { Button } from "@kandev/ui/button";
 import { t } from "@/lib/i18n";
 import { formatDateTime } from "@/lib/i18n/formats";
-import { readProviderWait, type ProviderWait, type ProviderWaitKind } from "@/lib/provider-wait";
+import type { ProviderWait, ProviderWaitKind } from "@/lib/provider-wait";
 import type { TaskSession } from "@/lib/types/http";
 import { getWebSocketClient } from "@/lib/ws/connection";
-import { isTerminalSessionState } from "@/lib/ws/handlers/session-selection";
 import { useComposerActivity } from "./composer-disclosure";
-import { useSessionComposerRecovery } from "./session-recovery-context";
+import { ProviderWaitQuotaResume } from "./quota-resume-notice";
+import { useVisibleProviderWait } from "./use-visible-provider-wait";
 
 // setTimeout overflows past this delay and would fire at once.
 const MAX_TIMER_MS = 2_147_483_647;
@@ -93,20 +93,10 @@ function TimedWaitBody({ sessionId, children }: { sessionId: string; children: R
   );
 }
 
-/** The wait to show, or null while another surface owns the session. */
-function useVisibleWait(session: TaskSession | null | undefined): ProviderWait | null {
-  const wait = readProviderWait(session?.metadata);
-  const recovery = useSessionComposerRecovery(session?.id);
-  // An active recovery card is the one place to act.
-  const cardActive = Boolean(recovery?.model || recovery?.bootstrapSetupError);
-  const visible = wait !== null && !cardActive && !isTerminalSessionState(session?.state);
-  useComposerActivity({ required: visible });
-  return visible ? wait : null;
-}
-
 /** Explains why a session's messages wait for its provider. */
 export function ProviderWaitNotice({ session }: { session: TaskSession | null | undefined }) {
-  const wait = useVisibleWait(session);
+  const wait = useVisibleProviderWait(session);
+  useComposerActivity({ required: wait !== null });
   const resetPassed = useHasPassed(wait?.resetAt?.getTime());
   if (!wait) return null;
 
@@ -126,7 +116,7 @@ export function ProviderWaitNotice({ session }: { session: TaskSession | null | 
       className="mx-1 mb-1 flex min-w-0 items-start gap-2 rounded-md border border-warning/40 bg-warning/9 px-3 py-2 text-xs leading-5"
     >
       <Icon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-      <div className="flex min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
+      <div className="flex min-w-0 flex-1 flex-col gap-2 break-words [overflow-wrap:anywhere]">
         {wait.kind === "hold" ? (
           <div className="min-w-0">{text}</div>
         ) : (
@@ -134,6 +124,7 @@ export function ProviderWaitNotice({ session }: { session: TaskSession | null | 
             {text}
           </TimedWaitBody>
         )}
+        <ProviderWaitQuotaResume session={session} />
       </div>
     </div>
   );

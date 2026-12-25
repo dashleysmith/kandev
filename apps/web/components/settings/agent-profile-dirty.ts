@@ -48,6 +48,7 @@ function hasCoreProfileFieldsChanged(draft: AgentProfile, savedProfile: AgentPro
     (draft.fallbackModel ?? "") !== (savedProfile.fallbackModel ?? ""),
     (draft.autoFallback ?? false) !== (savedProfile.autoFallback ?? false),
     (draft.requireExactModel ?? false) !== (savedProfile.requireExactModel ?? false),
+    (draft.resumeAfterQuotaReset ?? false) !== (savedProfile.resumeAfterQuotaReset ?? false),
     (draft.mode ?? "") !== (savedProfile.mode ?? ""),
     !areConfigOptionsEqual(draft.configOptions, savedProfile.configOptions),
   ].some(Boolean);

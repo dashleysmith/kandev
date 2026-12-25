@@ -3895,5 +3895,12 @@
   "providerWaitHoldBody": "Messages you send will wait until the account hold is released.",
   "providerWaitTryNow": "Try now",
   "providerWaitTrying": "Trying",
-  "providerWaitRetryFailed": "Could not try again. Check your connection."
+  "providerWaitRetryFailed": "Could not try again. Check your connection.",
+  "quotaResumeWaiting": "Usage limit reached. Resumes automatically at {{time}}.",
+  "quotaResumeAt": "Resumes automatically at {{time}}.",
+  "quotaResumeCancel": "Cancel automatic resume",
+  "quotaResumeCancelFailed": "Could not cancel the automatic resume.",
+  "quotaResumeNoNewResetTime": "The usage limit was reached again without a new reset time. Send a message to continue.",
+  "quotaResumeNotResumed": "The usage limit has reset, but Kandev could not resume the session. Send a message to continue.",
+  "quotaResumeDeliveryUnknown": "Kandev could not confirm that the agent received the resume message. Check the conversation before you send another message."
 }

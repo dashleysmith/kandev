@@ -4527,11 +4527,18 @@ func (s *Service) settleRecoverableFailureSessionState(
 	nextState models.TaskSessionState,
 	completionFollowUp bool,
 ) (settled, changed bool) {
+	waiting := nextState == models.TaskSessionStateWaitingForInput && s.armQuotaResume(ctx, data)
 	updated, changed := s.updateTaskSessionStateWithHook(
 		ctx, data.TaskID, data.SessionID, nextState, data.ErrorMessage, false, nil,
 	)
+	if waiting && !changed {
+		s.publishQuotaResume(ctx, data.SessionID)
+	}
 	if updated == nil || updated.State != nextState {
 		return false, false
+	}
+	if waiting {
+		s.surfaceQuotaResumeSuspension(ctx, data.SessionID)
 	}
 	// Ensure task is in REVIEW state unless another session is still working.
 	// Unlike the success path (processOnTurnCompleteViaEngine runs first and

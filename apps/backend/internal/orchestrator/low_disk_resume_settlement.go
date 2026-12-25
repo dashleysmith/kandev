@@ -508,11 +508,15 @@ func (s *Service) clearLowDiskResumeForTaskStep(ctx context.Context, taskID, pre
 		if record, ok := models.LoadLowDiskResumeRecord(session.Metadata); ok && record.WorkflowStepID == previousStepID {
 			s.clearLowDiskResumeAfterUserAction(ctx, session.ID)
 		}
+		if record, ok := models.LoadQuotaResumeRecord(session.Metadata); ok && record.WorkflowStepID == previousStepID {
+			s.endQuotaResume(ctx, session.ID)
+		}
 	}
 }
 
 func (s *Service) clearLowDiskResumeAfterNormalCompletion(ctx context.Context, sessionID string) {
 	release := s.acquireLowDiskResumeAdmissionLock(sessionID)
 	s.clearLowDiskResumeRecord(ctx, sessionID)
+	s.endResumedQuotaTurn(ctx, sessionID)
 	release()
 }

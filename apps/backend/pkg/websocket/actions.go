@@ -140,6 +140,7 @@ const (
 	ActionSessionSetPlanMode              = "session.set_plan_mode"
 	ActionSessionRename                   = "session.rename"
 	ActionSessionRouteAction              = "session.route_action"
+	ActionSessionQuotaResumeCancel        = "session.quota_resume.cancel"
 
 	// Agent actions
 	ActionAgentList       = "agent.list"

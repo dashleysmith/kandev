@@ -137,6 +137,12 @@ describe("toAgentProfilePatch", () => {
     });
   });
 
+  it("maps resume_after_quota_reset to the camelCase field", () => {
+    expect(toAgentProfilePatch({ resume_after_quota_reset: true })).toEqual({
+      resumeAfterQuotaReset: true,
+    });
+  });
+
   it("omits undefined keys so partial patches do not clobber unrelated fields", () => {
     expect(toAgentProfilePatch({ cli_passthrough: false })).toEqual({ cliPassthrough: false });
     expect(toAgentProfilePatch({})).toEqual({});

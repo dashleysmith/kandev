@@ -3895,5 +3895,12 @@
   "providerWaitHoldBody": "보내는 메시지는 계정 보류가 해제될 때까지 대기합니다.",
   "providerWaitTryNow": "지금 다시 시도",
   "providerWaitTrying": "시도하는 중",
-  "providerWaitRetryFailed": "다시 시도할 수 없습니다. 연결을 확인하세요."
+  "providerWaitRetryFailed": "다시 시도할 수 없습니다. 연결을 확인하세요.",
+  "quotaResumeWaiting": "사용 한도에 도달했습니다. {{time}}에 자동으로 계속합니다.",
+  "quotaResumeAt": "{{time}}에 자동으로 계속합니다.",
+  "quotaResumeCancel": "자동 재개 취소",
+  "quotaResumeCancelFailed": "자동 재개를 취소하지 못했습니다.",
+  "quotaResumeNoNewResetTime": "새 재설정 시간 없이 사용 한도에 다시 도달했습니다. 계속하려면 메시지를 보내세요.",
+  "quotaResumeNotResumed": "사용 한도가 재설정되었지만 Kandev가 세션을 재개하지 못했습니다. 계속하려면 메시지를 보내세요.",
+  "quotaResumeDeliveryUnknown": "에이전트가 재개 메시지를 받았는지 확인하지 못했습니다. 다른 메시지를 보내기 전에 대화를 확인하세요."
 }

@@ -271,6 +271,7 @@ function buildProfileUpdatePatch(
     fallback_model: draft.fallbackModel ?? "",
     auto_fallback: draft.autoFallback ?? false,
     require_exact_model: draft.requireExactModel ?? false,
+    resume_after_quota_reset: draft.resumeAfterQuotaReset ?? false,
     mode: draft.mode,
     config_options: draft.configOptions ?? {},
     ...permissionsToProfilePatch(draft),

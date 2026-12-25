@@ -810,6 +810,9 @@ type Service struct {
 	lowDiskResumeWait         func(context.Context, time.Duration) error
 	lowDiskResumeAdmissionMux [64]sync.Mutex
 
+	// quotaResume wakes sessions that wait for a provider quota reset.
+	quotaResume quotaResumeWorker
+
 	// Components
 	queue     *queue.TaskQueue
 	executor  *executor.Executor
@@ -3739,6 +3742,7 @@ func (s *Service) Start(ctx context.Context) (startErr error) {
 		stopRecoveryParent()
 		recoveryLifecycleCancel()
 		s.stopLowDiskResumeWorkers()
+		s.stopQuotaResumeWorker()
 		s.mu.Lock()
 		if s.recoveryLifecycleCtx == recoveryLifecycleCtx {
 			s.recoveryLifecycleCtx = nil
@@ -3929,6 +3933,7 @@ func (s *Service) startBackgroundRecovery(ctx context.Context) {
 	s.startCeilingSweeper(ctx)
 	if lifecycleCtx := s.recoveryLifecycleContext(); lifecycleCtx != nil {
 		s.startLowDiskResumeRecovery(lifecycleCtx)
+		s.startQuotaResumeWorker(lifecycleCtx)
 		s.startSilentRestoreRecovery(lifecycleCtx)
 	}
 }
@@ -3987,6 +3992,7 @@ func (s *Service) Stop() error {
 		recoveryLifecycleCancel()
 	}
 	s.stopLowDiskResumeWorkers()
+	s.stopQuotaResumeWorker()
 
 	s.builtinApplicationWorkers.Wait()
 	s.logger.Info("stopping orchestrator service")
@@ -4919,6 +4925,7 @@ func (s *Service) queueUserPromptWithReceipt(
 		return "", err
 	}
 	s.clearLowDiskResumeRecord(ctx, sessionID)
+	s.endSettledQuotaResume(ctx, sessionID)
 	releaseLowDiskAdmission()
 	s.FinishUserQueueAdmission(ctx, sessionID, resume)
 	s.publishQueueStatusEvent(ctx, sessionID)
@@ -4960,6 +4967,7 @@ func (s *Service) MaxQueuedPromptsPerSession() int {
 func (s *Service) NotifyQueuedUserPrompt(ctx context.Context, taskID, sessionID string) {
 	releaseLowDiskAdmission := s.acquireLowDiskResumeAdmissionLock(sessionID)
 	s.clearLowDiskResumeRecord(ctx, sessionID)
+	s.endSettledQuotaResume(ctx, sessionID)
 	releaseLowDiskAdmission()
 	s.publishQueueStatusEvent(ctx, sessionID)
 	if s.isInitialTaskBriefDispatchPending(sessionID) || s.isQueuedDispatchInFlight(sessionID) {

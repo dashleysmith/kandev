@@ -277,10 +277,14 @@ func (s *Service) settleRetainedTurnFailure(
 			zap.String("turn_id", failedTurnID), zap.Error(err))
 		return nil, false
 	}
+	waiting := s.armQuotaResume(ctx, data)
 	if _, changed := s.updateTaskSessionStateWithHook(
 		ctx, data.TaskID, data.SessionID, models.TaskSessionStateWaitingForInput, "", false, nil, session,
 	); !changed {
 		return nil, false
+	}
+	if waiting {
+		s.surfaceQuotaResumeSuspension(ctx, data.SessionID)
 	}
 	s.writeTaskReviewState(ctx, data.TaskID, data.SessionID)
 	s.clearPromptAttemptEvidence(data.SessionID, data.AgentExecutionID, data.PromptGeneration)

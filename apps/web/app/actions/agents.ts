@@ -172,6 +172,7 @@ export async function createAgentProfileAction(
     fallback_model?: string;
     auto_fallback?: boolean;
     require_exact_model?: boolean;
+    resume_after_quota_reset?: boolean;
     mode?: string;
     config_options?: Record<string, string>;
     cli_passthrough: boolean;
@@ -210,6 +211,7 @@ export async function updateAgentProfileAction(
     fallback_model?: string;
     auto_fallback?: boolean;
     require_exact_model?: boolean;
+    resume_after_quota_reset?: boolean;
     mode?: string;
     config_options?: Record<string, string>;
     allow_indexing?: boolean;

@@ -73,6 +73,10 @@ off by default, and without it every usage limit keeps its existing behavior.
   stop and tell the user instead of sending it again.
 - **AC-PLATFORM-QUOTA-RESUME-002.6:** A wait shall survive a backend restart. A
   wait that became due while the backend was down shall resume after startup.
+- **AC-PLATFORM-QUOTA-RESUME-002.7:** While the
+  [provider resource](../../agents/requirements/dynamic-circuit-health.md) of the
+  profile is still suspended at the resume time, the system shall keep waiting
+  until the suspension ends. That shall not count as a failed attempt.
 
 ### REQ-PLATFORM-QUOTA-RESUME-003: User precedence
 
@@ -89,6 +93,12 @@ off by default, and without it every usage limit keeps its existing behavior.
 - **AC-PLATFORM-QUOTA-RESUME-003.3:** When the option is off at the resume time,
   or the session waits for an answer, a permission or a recovery decision, the
   system shall end the wait without sending a resume message.
+- **AC-PLATFORM-QUOTA-RESUME-003.4:** While an explicit Stop holds the session, the
+  system shall not start a wait, and shall end an existing one without sending
+  anything.
+- **AC-PLATFORM-QUOTA-RESUME-003.5:** When the user selects **Try now** during a
+  provider wait, the queued message that is sent shall end the wait. When no
+  message is sent, the wait shall go on.
 
 ### REQ-PLATFORM-QUOTA-RESUME-004: Repeated limits
 
@@ -120,6 +130,9 @@ off by default, and without it every usage limit keeps its existing behavior.
 - **AC-PLATFORM-QUOTA-RESUME-005.3:** When the system stops as described in
   `002.4`, `002.5` or `004.2`, the session shall show why, and the user can
   dismiss that notice.
+- **AC-PLATFORM-QUOTA-RESUME-005.4:** While the session also shows a provider wait,
+  that notice shall contain the resume time, or the reason for the stop, and its
+  control. The session shall not show a second notice.
 
 ## Out of scope
 

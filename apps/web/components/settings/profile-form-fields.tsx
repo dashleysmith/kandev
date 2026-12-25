@@ -11,6 +11,7 @@ import { CLIFlagsField } from "@/components/settings/cli-flags-field";
 import { CursorPluginsMCPPreference } from "@/components/settings/cursor-plugins-mcp-preference";
 import type { MCPSelectionMode } from "@/lib/types/agent-profile";
 import { CursorMCPAuthPreference } from "@/components/settings/cursor-mcp-auth-preference";
+import { QuotaResumeField } from "@/components/settings/quota-resume-field";
 import { ProfileAdvancedOptions } from "@/components/settings/profile-advanced-options";
 import { CopilotPluginProfileSelection } from "@/components/settings/copilot-plugin-profile-selection";
 import { DevinSandboxPreferenceField } from "@/components/settings/devin-sandbox-preference";
@@ -36,6 +37,7 @@ export type ProfileFormData = {
   /** Legacy automatic-fallback opt-in; hides the fallback_model field. */
   auto_fallback?: boolean;
   require_exact_model?: boolean;
+  resume_after_quota_reset?: boolean;
   mode: string;
   config_options?: Record<string, string>;
   cli_passthrough: boolean;
@@ -444,6 +446,14 @@ function ProfileFormFooter({
           hideCustomFlags={hideCustomCLIFlags}
         />
       </div>
+
+      {!profile.cli_passthrough && (
+        <QuotaResumeField
+          enabled={profile.resume_after_quota_reset ?? false}
+          savedEnabled={baselineProfile && (baselineProfile.resume_after_quota_reset ?? false)}
+          onChange={(enabled) => onChange({ resume_after_quota_reset: enabled })}
+        />
+      )}
 
       <div className="space-y-1" data-testid="profile-disclosure-stack">
         <ModelFallbackSection

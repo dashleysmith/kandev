@@ -3895,5 +3895,12 @@
   "providerWaitHoldBody": "您发送的消息会等到账户限制解除。",
   "providerWaitTryNow": "立即重试",
   "providerWaitTrying": "正在重试",
-  "providerWaitRetryFailed": "无法重试。请检查您的连接。"
+  "providerWaitRetryFailed": "无法重试。请检查您的连接。",
+  "quotaResumeWaiting": "已达到用量限制。将于 {{time}} 自动继续。",
+  "quotaResumeAt": "将于 {{time}} 自动继续。",
+  "quotaResumeCancel": "取消自动继续",
+  "quotaResumeCancelFailed": "无法取消自动继续。",
+  "quotaResumeNoNewResetTime": "再次达到用量限制，且没有新的重置时间。发送消息以继续。",
+  "quotaResumeNotResumed": "用量限制已重置，但 Kandev 无法继续该会话。发送消息以继续。",
+  "quotaResumeDeliveryUnknown": "Kandev 无法确认智能体是否收到继续消息。请先查看对话，再发送其他消息。"
 }

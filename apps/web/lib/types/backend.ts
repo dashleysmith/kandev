@@ -381,6 +381,7 @@ export type AgentProfilePayload = {
   fallback_model?: string;
   auto_fallback?: boolean;
   require_exact_model?: boolean;
+  resume_after_quota_reset?: boolean;
   auto_approve: boolean;
   dangerously_skip_permissions: boolean;
   allow_indexing: boolean;

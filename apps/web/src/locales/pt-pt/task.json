@@ -3895,5 +3895,12 @@
   "providerWaitHoldBody": "As mensagens que enviar aguardam até a retenção da conta ser levantada.",
   "providerWaitTryNow": "Tentar agora",
   "providerWaitTrying": "A tentar",
-  "providerWaitRetryFailed": "Não foi possível tentar novamente. Verifique a sua ligação."
+  "providerWaitRetryFailed": "Não foi possível tentar novamente. Verifique a sua ligação.",
+  "quotaResumeWaiting": "Limite de utilização atingido. Retoma automática: {{time}}.",
+  "quotaResumeAt": "Retoma automática: {{time}}.",
+  "quotaResumeCancel": "Cancelar a retoma automática",
+  "quotaResumeCancelFailed": "Não foi possível cancelar a retoma automática.",
+  "quotaResumeNoNewResetTime": "O limite de utilização foi novamente atingido sem uma nova hora de reposição. Envie uma mensagem para continuar.",
+  "quotaResumeNotResumed": "O limite de utilização foi reposto, mas o Kandev não conseguiu retomar a sessão. Envie uma mensagem para continuar.",
+  "quotaResumeDeliveryUnknown": "O Kandev não conseguiu confirmar que o agente recebeu a mensagem de retoma. Verifique a conversa antes de enviar outra mensagem."
 }

@@ -662,6 +662,9 @@ func (a *mockAgent) Prompt(ctx context.Context, req acp.PromptRequest) (acp.Prom
 	if resp, err, handled := a.handlePromptErrorContinuity(promptCtx, req.SessionId, prompt); handled {
 		return resp, err
 	}
+	if limit := usageLimitError(prompt, time.Now()); limit != nil {
+		return acp.PromptResponse{}, limit
+	}
 	a.mu.Lock()
 	sessionMCPServers := cloneMCPServerDefs(a.sessionMCPServers[req.SessionId])
 	supportsCompaction := a.clientSupportsCompaction
@@ -998,6 +1001,7 @@ func mockAvailableCommands() []acp.AvailableCommand {
 		{Name: "overloaded", Description: "Simulate a transient 529 Overloaded error (fails once, then recovers)"},
 		{Name: "e2e:dynamic-fallback-delivery", Description: "E2E: fail mock-fast and succeed mock-smart for fallback delivery"},
 		{Name: "transport-lost", Description: "Simulate an ACP transport disconnect (fails once, then recovers)"},
+		{Name: "usage-limit", Description: "Stop at a usage limit that resets after the given seconds", Input: hint("seconds (e.g. :90)")},
 		{Name: "prompt-error", Description: "Simulate a generic prompt error on a usable connection (fails once, then recovers)"},
 		{Name: "thinking", Description: "Emit thinking/reasoning blocks"},
 		{Name: "crash", Description: "Simulate agent crash"},

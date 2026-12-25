@@ -3895,5 +3895,12 @@
   "providerWaitHoldBody": "送信したメッセージは、アカウントの保留が解除されるまで待機します。",
   "providerWaitTryNow": "今すぐ再試行",
   "providerWaitTrying": "再試行中",
-  "providerWaitRetryFailed": "再試行できませんでした。接続を確認してください。"
+  "providerWaitRetryFailed": "再試行できませんでした。接続を確認してください。",
+  "quotaResumeWaiting": "使用量の上限に達しました。{{time}} に自動的に再開します。",
+  "quotaResumeAt": "{{time}} に自動的に再開します。",
+  "quotaResumeCancel": "自動再開をキャンセル",
+  "quotaResumeCancelFailed": "自動再開をキャンセルできませんでした。",
+  "quotaResumeNoNewResetTime": "再び使用量の上限に達しましたが、新しいリセット時刻がありません。続行するにはメッセージを送信してください。",
+  "quotaResumeNotResumed": "使用量の上限はリセットされましたが、Kandev はセッションを再開できませんでした。続行するにはメッセージを送信してください。",
+  "quotaResumeDeliveryUnknown": "エージェントが再開メッセージを受信したか確認できませんでした。別のメッセージを送信する前に会話を確認してください。"
 }
