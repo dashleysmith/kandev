@@ -35,6 +35,8 @@ type promptTurn struct {
 	configurationResult  *streams.ConfigurationCommandResult
 	providerError        *streams.ProviderError
 	openCalls            []openToolCall
+	holds                int
+	holdExpired          bool
 }
 
 type admittedPrompt struct {
@@ -313,7 +315,7 @@ func (a *Adapter) settleTurn(turn *promptTurn, batch *eventBatch) {
 		finishTurn(turn, string(wire.StopReasonError), "ACP v2 acknowledged a different user message", nil, false, batch)
 		return
 	}
-	if !turn.settled() {
+	if !turn.settled() || a.holdForSteers(turn) {
 		return
 	}
 	turn.backgroundActivity = a.backgroundActivity()

@@ -79,6 +79,7 @@ type previewFixture struct {
 	history              []previewHistoryEntry
 	busy                 bool
 	activeInner          bool
+	steerMode            string
 	cancellableTerminals map[wire.TerminalID]bool
 }
 
@@ -127,7 +128,7 @@ func (p *previewFixture) handle(ctx context.Context, method string, raw json.Raw
 			_ = p.inner.Cancel(ctx, acp.CancelNotification{SessionId: acp.SessionId(p.session)})
 			return nil, nil
 		}
-		p.busy = false
+		p.busy, p.steerMode = false, ""
 		return nil, p.state(ctx, wire.StateIdle, wire.StopReasonCancelled)
 	case "terminal/cancel":
 		var req wire.CancelTerminalRequest
@@ -276,7 +277,7 @@ func (p *previewFixture) newSession(ctx context.Context, raw json.RawMessage) (w
 		return wire.NewSessionResponse{}, acp.NewInvalidParams(nil)
 	}
 	p.session, p.history = wire.SessionID(uuid.NewString()), nil
-	p.busy, p.activeInner = false, false
+	p.busy, p.activeInner, p.steerMode = false, false, ""
 	p.cancellableTerminals = nil
 	p.path = previewHistoryPath(p.session)
 	if err := os.MkdirAll(filepath.Dir(p.path), 0o700); err != nil {
@@ -309,7 +310,7 @@ func (p *previewFixture) resume(ctx context.Context, raw json.RawMessage) (wire.
 		return wire.ResumeSessionResponse{}, acp.NewInvalidParams(nil)
 	}
 	p.session, p.path = req.SessionID, path
-	p.busy, p.activeInner = false, false
+	p.busy, p.activeInner, p.steerMode = false, false, ""
 	p.cancellableTerminals = nil
 	traceACP("session_load", string(p.session), nil)
 	traceACP("resume", string(p.session), nil)
@@ -370,10 +371,13 @@ func previewPromptText(blocks []wire.ContentBlock) string {
 
 func (p *previewFixture) prompt(ctx context.Context, raw json.RawMessage) (wire.PromptResponse, *acp.RequestError) {
 	var req wire.PromptRequest
-	if json.Unmarshal(raw, &req) != nil || req.SessionID != p.session || p.busy {
+	if json.Unmarshal(raw, &req) != nil || req.SessionID != p.session || (p.busy && p.steerMode == "") {
 		return wire.PromptResponse{}, acp.NewInvalidParams(nil)
 	}
 	promptText := previewPromptText(req.Prompt)
+	if p.busy {
+		return p.takeSteer(ctx, promptText)
+	}
 	if lines := previewScriptLines(promptText); len(lines) > 0 {
 		return p.promptDelegated(ctx, p.session, req)
 	}
@@ -394,6 +398,9 @@ func (p *previewFixture) promptPinnedV2(
 	ctx context.Context, promptText string,
 ) (wire.PromptResponse, *acp.RequestError) {
 	traceACP("prompt", string(p.session), map[string]string{"prompt": promptText})
+	if strings.Contains(promptText, previewSteerInTurn) || strings.Contains(promptText, previewSteerAfterTurn) {
+		return p.startSteerTurn(ctx, promptText)
+	}
 	if strings.Contains(promptText, "/claude-notification-recovery") {
 		return p.promptClaudeNotificationRecovery(ctx)
 	}

@@ -11,6 +11,9 @@ type foregroundTurn struct {
 	messageID   string
 	terminal    bool
 	stopReason  string
+	// held marks a turn that went idle while the agent still owes work on a
+	// steered message. It keeps stopReason and is not terminal.
+	held bool
 }
 
 func (t *foregroundTurn) observeState(state, reason string) {
@@ -19,8 +22,16 @@ func (t *foregroundTurn) observeState(state, reason string) {
 	}
 	switch state {
 	case "running", "requires_action":
-		t.active = true
+		t.active, t.held = true, false
 	case "idle":
+		if t.held {
+			// A repeated idle says nothing new. A cancelled one ends the turn
+			// without the steered message.
+			if reason != string(wire.StopReasonCancelled) {
+				return
+			}
+			t.held = false
+		}
 		if t.active || (reason != "" && (t.messageID != "" || t.userMessage != "")) {
 			t.terminal = true
 			t.stopReason = reason

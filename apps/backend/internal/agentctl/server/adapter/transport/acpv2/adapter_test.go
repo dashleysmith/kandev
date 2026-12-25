@@ -1,6 +1,7 @@
 package acpv2
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"net"
@@ -46,7 +47,10 @@ func newWireFixture(t *testing.T) *wireFixture {
 	deadline, _ := ctx.Deadline()
 	require.NoError(t, remote.SetDeadline(deadline))
 	require.NoError(t, adapter.Connect(local, local))
-	return &wireFixture{t: t, ctx: ctx, peer: remote, decoder: json.NewDecoder(remote), encoder: json.NewEncoder(remote), adapter: adapter}
+	// A pipe write returns only once every byte is read. The buffer takes whole
+	// frames, so a decoder that stops before the newline cannot block the adapter.
+	frames := json.NewDecoder(bufio.NewReaderSize(remote, 64*1024))
+	return &wireFixture{t: t, ctx: ctx, peer: remote, decoder: frames, encoder: json.NewEncoder(remote), adapter: adapter}
 }
 
 func (f *wireFixture) initialize() {

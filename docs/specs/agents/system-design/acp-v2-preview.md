@@ -103,7 +103,8 @@ The native Codex app-server protocol has its own factory branch.
   configuration. Publish the settled settings even if the setup snapshot
   arrives after the execution becomes ready. Provider-restored sessions
   continue to publish the restored configuration.
-- Bind one active foreground submission at a time. Keep the Kandev submission
+- Bind one active foreground submission at a time. A
+  [message during the turn](#messages-during-a-turn) does not replace it. Keep the Kandev submission
   ID stable and use it as the v2 `idempotencyKey` when available.
   Correlate the reply and user message update by session and `messageId`.
   Either order can occur. A reply with `messageId` establishes acceptance.
@@ -126,6 +127,33 @@ The native Codex app-server protocol has its own factory branch.
   for validated v2 requests. Keep replies, timeouts, and request cancellation
   scoped to the process generation and session. Advertise a capability only
   if Kandev can satisfy its callbacks.
+
+### Messages during a turn
+
+For `AC-AGENTS-ACP-V2-002.7` and `.8`, the adapter implements the
+[steering contract](../../platform/system-design/steered-message-outcome.md).
+Version 2 lets a client prompt in any foreground state, so every agent with
+sessions is eligible and no capability is negotiated. A turn accepts a message
+from the moment the agent accepted its prompt until it goes idle.
+
+The agent's answer to `session/prompt` confirms that the message entered the
+conversation, not that it waits in a queue. The connection hands over an answer
+only after all updates received before it. Agents can still send answers and
+updates in any order, so the adapter counts
+foreground idles and compares the count at sending with the count at the first
+proof of insertion:
+
+- An answer or the message's own `user_message` before any idle proves `in_turn`.
+- A `user_message` after an idle proves `after_turn`.
+- An answer after an idle proves only that the message was taken in. The status
+  stays at `sent` until the `user_message` places it.
+- An error from the agent means `not_delivered`. A lost connection means
+  `uncertain`. The adapter never sends the prompt again.
+
+An agent can run the message after the idle of the turn. While it still owes
+work on a steered message, a turn that ended with `end_turn` stays open and
+completes once, after that work. The wait after an idle is limited to 10 seconds
+without new activity. A cancelled or failed turn ends at once.
 
 ### Terminal provider errors
 
