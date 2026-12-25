@@ -25,6 +25,38 @@ sessions use existing turn-start, prompt, and resume operations. An explicit
 interrupt remains restricted to the target task's direct parent and uses
 `QueueAndInterruptForPeerMessage`; ordinary queue admission must never invoke it.
 
+## Steer into the running turn
+
+For [AC-TASKS-PARENT-CHILD-MESSAGE-INTERRUPT-001.6 and .7](../requirements/parent-child-message-interrupt.md),
+`delivery_mode: "steer"` uses `QueueAndSteerForPeerMessage` when the target is
+`RUNNING`. Other targets take the ordinary path. The mode cancels nothing, so it
+needs the same permission as queued delivery.
+
+`admitForSteer` queues the message and takes the same entry out again under the
+queue admission lock. It does so only when the queue was empty, the session is
+eligible for [mid-turn steering](../../platform/requirements/mid-turn-steering.md),
+no permission, question or recovery is pending, and the single steer slot is
+free. No ordinary drain can therefore send the entry as well, and no later
+message can overtake it.
+
+When the turn has ended before the transcript row is written, the entry goes back
+to the queue. A steer therefore never opens a turn that no prompt owns. Queue
+drains back off while a steer is on its way, so the steer checks queue readiness
+when it is done, whatever its result.
+
+| Result of sending | Queue entry | Answer to the caller |
+| --- | --- | --- |
+| Handed over | Settled | `sent` |
+| Provably not sent | Back at the head of the queue | `queued` |
+| Outcome unknown | Settled | An error that says not to send it again |
+| Refused by the agent | Settled | An error; the caller may send it again |
+
+The durable claim on the entry lasts until the outcome is known. After a restart
+in between, the existing claim recovery parks the session instead of sending the
+message again. Only the recovery that a person starts puts the entry back into
+the queue. The transcript row carries the
+[steer status](../../platform/system-design/steered-message-outcome.md#message-status).
+
 ## Initial launch ownership
 
 An accepted initial launch can still have a `CREATED` session during workspace

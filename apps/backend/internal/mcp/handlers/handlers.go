@@ -3229,7 +3229,7 @@ func (h *Handlers) handleMessageTask(ctx context.Context, msg *ws.Message) (*ws.
 		// A status report appends without a send operation; accepting an
 		// identity here would imply a replay guarantee the report path lacks.
 		if req.OperationID != "" {
-			return ws.NewError(msg.ID, msg.Action, ws.ErrorCodeValidation, "operation_id applies to queued or interrupt sends, not status reports", nil)
+			return ws.NewError(msg.ID, msg.Action, ws.ErrorCodeValidation, "operation_id applies to message sends, not status reports", nil)
 		}
 		if req.ReplyToQuestionID != "" {
 			return ws.NewError(msg.ID, msg.Action, ws.ErrorCodeValidation, "report cannot answer a pending question", nil)
@@ -3249,9 +3249,8 @@ func (h *Handlers) handleMessageTask(ctx context.Context, msg *ws.Message) (*ws.
 	if req.SessionID != "" && req.SessionID == req.SenderSessionID {
 		return ws.NewError(msg.ID, msg.Action, ws.ErrorCodeValidation, "session cannot send a message to itself", nil)
 	}
-	if req.DeliveryMode != "" && req.DeliveryMode != deliveryModeQueued && req.DeliveryMode != deliveryModeInterrupt {
-		return ws.NewError(msg.ID, msg.Action, ws.ErrorCodeValidation,
-			fmt.Sprintf("delivery_mode must be %q or %q", deliveryModeQueued, deliveryModeInterrupt), nil)
+	if err := validateMessageDeliveryMode(req.DeliveryMode); err != nil {
+		return ws.NewError(msg.ID, msg.Action, ws.ErrorCodeValidation, err.Error(), nil)
 	}
 
 	// Sender lookup is global, not workspace-scoped: cross-workspace agent
@@ -3382,9 +3381,10 @@ func (h *Handlers) handleMessageTask(ctx context.Context, msg *ws.Message) (*ws.
 	// pinnedTarget, not `req.SessionID != ""`: a fallback chosen because the
 	// primary is terminal is pinned too, or the idle dispatch path re-resolves
 	// it straight back to that terminal primary.
-	result, err := h.dispatchTaskMessage(dispatchCtx, req.TaskID, session, wrappedPrompt, senderMeta, wantsInterrupt, pinnedTarget)
+	result, err := h.deliverTaskMessage(dispatchCtx, req.TaskID, session, wrappedPrompt, senderMeta, req.DeliveryMode, pinnedTarget)
 	if err != nil {
-		if parentReply != nil {
+		// An answer that may have arrived must not be asked for again.
+		if parentReply != nil && !errors.Is(err, streams.ErrSteerUncertain) {
 			if restoreErr := h.restoreParentQuestionPending(ctx, parentReply.message); restoreErr != nil {
 				h.logger.Error("failed to restore parent question after answer dispatch failure",
 					zap.String(parentQuestionIDKey, parentReply.message.ID), zap.Error(restoreErr))
@@ -3713,8 +3713,8 @@ const taskMessageStatusSent = "sent"
 // taskMessageStatusSent to satisfy goconst's repeated-string rule.
 const taskMessageStatusQueued = "queued"
 
-// deliveryModeQueued and deliveryModeInterrupt are the two accepted values
-// for message_task_kandev's delivery_mode request parameter — distinct
+// deliveryModeQueued, deliveryModeInterrupt and deliveryModeSteer are the
+// accepted values for message_task_kandev's delivery_mode request parameter — distinct
 // from taskMessageStatusQueued/taskMessageStatusSent above, which describe
 // the *response* status enum instead. "queued" happens to be a shared
 // literal between the two concepts (a delivery_mode request value and a

@@ -256,7 +256,7 @@ func (h *Handlers) settleSendOperation(
 		state = models.SendOperationStateFailed
 		failureCode = models.SendOperationFailureOutcomeUnknown
 		var full *queueFullDispatchError
-		if errors.As(dispatchErr, &full) {
+		if errors.As(dispatchErr, &full) || errors.Is(dispatchErr, errSteerNotDelivered) {
 			failureCode = models.SendOperationFailureDispatchRejected
 		}
 	}

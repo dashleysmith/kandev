@@ -852,6 +852,7 @@ func TestMessageTask_DescriptionExplainsQueueInterruptAndStop(t *testing.T) {
 	description := messageTool.Tool.Description
 
 	assert.Contains(t, description, `delivery_mode="queued"`)
+	assert.Contains(t, description, `delivery_mode="steer"`)
 	assert.Contains(t, description, `delivery_mode="interrupt"`)
 	assert.Contains(t, description, "stop_task_kandev")
 	assert.Contains(t, description, "prompt remains queued")

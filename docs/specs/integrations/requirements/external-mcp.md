@@ -119,6 +119,11 @@ from an external client, even while the task is open in another client.
 - **AC-INTEGRATIONS-EXTERNAL-MCP-004.5:** A stop shall submit no message, cancel
   no sibling session, and issue no workflow completion signal. The stop tool
   shall be exclusive to External MCP.
+- **AC-INTEGRATIONS-EXTERNAL-MCP-004.6:** A follow-up with `delivery_mode: "steer"`
+  shall be accepted before Kandev tries to send it to the running turn, and shall
+  stop nothing. `steer_status` shall say `sent`, `uncertain` or `not_delivered`,
+  and shall be absent while the follow-up waits in the queue. A retry with the same
+  `client_message_id` shall not send it again.
 
 ## Task conversation design
 

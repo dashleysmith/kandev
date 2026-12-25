@@ -254,6 +254,31 @@ func TestExternalMCPTaskMessages_Continuation(t *testing.T) {
 	assert.Equal(t, sendRequest.QueueID, lookupQueueID)
 }
 
+func TestExternalMCPTaskMessages_SteerReportsWhatIsKnown(t *testing.T) {
+	f := newExternalTaskMessageFixture(t, authn.Identity{UserID: "external-message-user", Role: authn.RoleMember})
+	f.control.sendResult = orchestrator.ExternalUserFollowUpResult{
+		QueueEntryID: "entry", DispatchRequested: true, SteerStatus: models.MessageSteerStatusUncertain,
+	}
+	args := map[string]interface{}{
+		"task_id": f.taskID, "session_id": f.sessionID,
+		"session_incarnation_id": "external-message-incarnation",
+		"content":                "use the other branch",
+		"client_message_id":      "11111111-2222-4333-8444-555555555555",
+		"delivery_mode":          "steer",
+	}
+
+	sent := f.call(t, "send_task_message_kandev", args)
+	require.False(t, sent.isError, sent.text)
+	assert.Equal(t, orchestrator.ExternalFollowUpDeliverySteer, f.control.sendRequest.DeliveryMode)
+	var result map[string]interface{}
+	require.NoError(t, json.Unmarshal([]byte(sent.text), &result))
+	assert.Equal(t, "uncertain", result["steer_status"])
+
+	args["expected_turn_id"] = "active-turn"
+	rejected := f.call(t, "send_task_message_kandev", args)
+	assert.True(t, rejected.isError, "a steer replaces no turn")
+}
+
 func TestExternalMCPTaskMessages_Authorization(t *testing.T) {
 	f := newExternalTaskMessageFixture(t, authn.Identity{UserID: "external-message-user", Role: authn.RoleMember})
 	id := messagequeue.ExternalQueueAdmissionIDPrefix + "accepted"

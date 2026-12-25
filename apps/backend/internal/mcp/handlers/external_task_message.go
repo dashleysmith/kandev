@@ -25,6 +25,7 @@ import (
 const (
 	externalDeliveryModeQueued    = orchestrator.ExternalFollowUpDeliveryQueued
 	externalDeliveryModeInterrupt = orchestrator.ExternalFollowUpDeliveryInterrupt
+	externalDeliveryModeSteer     = orchestrator.ExternalFollowUpDeliverySteer
 )
 
 type externalSendTaskMessageRequest struct {
@@ -119,6 +120,9 @@ func (h *Handlers) handleExternalSendTaskMessage(ctx context.Context, msg *ws.Me
 	if !result.Replayed {
 		payload["dispatch_requested"] = result.DispatchRequested
 		payload["deferred"] = result.Deferred
+		if result.SteerStatus != "" {
+			payload["steer_status"] = result.SteerStatus
+		}
 	}
 	return ws.NewResponse(msg.ID, msg.Action, payload)
 }
@@ -314,7 +318,7 @@ func validateExternalSendTaskMessageRequest(req *externalSendTaskMessageRequest)
 		req.DeliveryMode = externalDeliveryModeQueued
 	}
 	switch req.DeliveryMode {
-	case externalDeliveryModeQueued:
+	case externalDeliveryModeQueued, externalDeliveryModeSteer:
 		if req.ExpectedTurnID != "" {
 			return "expected_turn_id applies only to interrupt delivery"
 		}
@@ -323,7 +327,7 @@ func validateExternalSendTaskMessageRequest(req *externalSendTaskMessageRequest)
 			return "expected_turn_id is required for interrupt delivery"
 		}
 	default:
-		return "delivery_mode must be queued or interrupt"
+		return "delivery_mode must be queued, steer or interrupt"
 	}
 	return ""
 }

@@ -72,14 +72,16 @@ func TestKandevContext_RenderedSizesDeliverRecordedCompaction(t *testing.T) {
 		taskReferenceGuidanceBudgetBytes            = 300
 		screenshotGuidanceBudgetBytes               = 120
 		workflowWaitGuidanceBudgetBytes             = 240
+		steerGuidanceBudgetBytes                    = 90
 	)
 	// This baseline is a recorded rendered prompt from before rich-output
 	// examples moved behind tool discovery. Keep the assertion on rendered
 	// bytes, not the reusable raw template, so interpolation cannot hide prompt
 	// growth or make a prompt-reduction claim from source-file size alone.
-	// Task reference and screenshot guidance add bounded allowances to that baseline.
+	// Task reference, screenshot, workflow wait and steer guidance add bounded allowances to that baseline.
 	allowed := recordedOrdinaryPromptBytesBeforeCompaction - minimumRenderedReductionBytes +
-		taskReferenceGuidanceBudgetBytes + screenshotGuidanceBudgetBytes + workflowWaitGuidanceBudgetBytes
+		taskReferenceGuidanceBudgetBytes + screenshotGuidanceBudgetBytes + workflowWaitGuidanceBudgetBytes +
+		steerGuidanceBudgetBytes
 	require.LessOrEqual(t, len([]byte(ordinary)), allowed)
 	assert.True(t, utf8.ValidString(ordinary))
 	assert.True(t, utf8.ValidString(canvas))

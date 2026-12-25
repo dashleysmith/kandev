@@ -62,7 +62,7 @@ client message ID is scoped to the user and that session incarnation.
 
 | Tool | Additional input | Result |
 | --- | --- | --- |
-| `send_task_message_kandev` | Nonblank `content`, `client_message_id` as a UUID, `delivery_mode` of `queued` by default or `interrupt`, and `expected_turn_id` for interrupt only | `status: accepted`, `client_message_id`, `queue_entry_id`, `replayed`. The first interrupt response also reports `dispatch_requested` or `deferred`. |
+| `send_task_message_kandev` | Nonblank `content`, `client_message_id` as a UUID, `delivery_mode` of `queued` by default, `steer` or `interrupt`, and `expected_turn_id` for interrupt only | `status: accepted`, `client_message_id`, `queue_entry_id`, `replayed`. The first interrupt or steer response also reports `dispatch_requested` or `deferred`, and steer reports `steer_status` once the message left the queue. |
 | `get_task_message_status_kandev` | `client_message_id` | `status: accepted` with `queue_entry_id`, or `status: not_found` when the caller's receipt is absent for the current identity. |
 | `stop_task_session_kandev` | `expected_turn_id` | `success: true` and the task, session, and turn IDs. |
 
@@ -137,6 +137,11 @@ passes the caller's expected turn into the same guard that fences Send Now's
 cancel and dispatch. A stale turn, busy guard, or unavailable replacement leaves
 the entry to the existing queue or claim recovery path. A live clarification
 or permission barrier defers the replacement through the normal user flow.
+
+**Steer with a follow-up.** Admit the text first and take that exact entry out for
+the running turn under the same admission lock, as
+[peer messages](../../tasks/system-design/parent-child-message-interrupt.md#steer-into-the-running-turn)
+do. A replay returns the first admission and is never steered.
 
 The first tool result reports whether the dispatch was requested or deferred.
 Receipt lookup and send replay confirm only message acceptance. A lost
