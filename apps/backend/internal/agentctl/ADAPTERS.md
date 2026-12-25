@@ -17,6 +17,8 @@ The `acp` transport is split by concern across `adapter_*.go` files: `adapter.go
 
 **An adapter can own steering.** An adapter that implements `adapter.TurnSteerer` hands a message over during a turn without taking the turn over, and reports what became of it as a `steer_outcome` event. It returns `streams.ErrSteerNotAdmitted` only when nothing reached the agent and `streams.ErrSteerUncertain` when the message may have arrived; the first allows one ordinary prompt, the second forbids any retry. `agentctl` prefers this interface to `SteerablePrompter`. Design: `docs/specs/platform/system-design/steered-message-outcome.md`.
 
+The v1 adapter implements it in `turn_steering.go` for agents that advertise `_meta.steering.supported`, through `_session/steering`.
+
 ### Grok ACP dialect (`dialect_grok.go`)
 
 Grok exposes some model, config, and usage surfaces through implementation-specific ACP metadata. Its dialect normalizes them in the backend so shared ACP paths and the frontend stay provider-agnostic:

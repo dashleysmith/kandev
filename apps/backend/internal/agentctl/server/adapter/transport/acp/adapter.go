@@ -220,6 +220,10 @@ type Adapter struct {
 	// `capabilities.Meta` map would race.
 	promptQueueing bool
 
+	// turnSteering caches the negotiated steering extension, under `mu` for the
+	// same reason as promptQueueing.
+	turnSteering bool
+
 	// promptSuggestionSupport caches the generic native-suggestion support
 	// resolved from the initialize response. It is support only: effective
 	// enablement also requires the launch request. Derived once under `mu`
@@ -891,6 +895,7 @@ func (a *Adapter) Initialize(ctx context.Context) error {
 	a.copilotNativeActive.Store(a.copilotNativeSessionEvents && a.agentInfo != nil &&
 		copilotRuntimeQualified(a.agentInfo.Version))
 	promptQueueing := agentAdvertisesPromptQueueing(resp.AgentCapabilities)
+	turnSteering := agentAdvertisesSteering(resp.Meta)
 	promptSuggestionSupport, suggestionEvidence := claudePromptSuggestionSupport(
 		a.agentInfo.Name, a.agentInfo.Version, resp.AgentCapabilities,
 	)
@@ -909,6 +914,7 @@ func (a *Adapter) Initialize(ctx context.Context) error {
 		zap.String("agent_version", a.agentInfo.Version),
 		zap.Bool("supports_load_session", a.capabilities.LoadSession),
 		zap.Bool("supports_prompt_queueing", promptQueueing),
+		zap.Bool("supports_turn_steering", turnSteering),
 		zap.Bool("supports_prompt_suggestions", promptSuggestionSupport),
 		zap.String("prompt_suggestion_evidence", string(suggestionEvidence)))
 
@@ -918,6 +924,7 @@ func (a *Adapter) Initialize(ctx context.Context) error {
 	a.availableAuthMethods = authMethods
 	a.credentialCheck = acpcompat.ZCodeCredentialCheckMethod(a.agentID, resp.AuthMethods)
 	a.promptQueueing = promptQueueing
+	a.turnSteering = turnSteering
 	a.promptSuggestionSupport = promptSuggestionSupport
 	a.airGoals = a.dialect.supportsAirGoals(a.agentInfo.Name, resp.Meta)
 	a.mu.Unlock()
@@ -932,6 +939,7 @@ func (a *Adapter) Initialize(ctx context.Context) error {
 		SupportsAudio:                    a.capabilities.PromptCapabilities.Audio,
 		SupportsEmbeddedContext:          a.capabilities.PromptCapabilities.EmbeddedContext,
 		SupportsPromptQueueing:           promptQueueing,
+		SupportsTurnSteering:             turnSteering,
 		SupportsPromptSuggestions:        a.cfg.PromptSuggestions && promptSuggestionSupport,
 		NativePromptSuggestionsSupported: &nativePromptSuggestionsSupported,
 		AuthMethods:                      authMethods,
