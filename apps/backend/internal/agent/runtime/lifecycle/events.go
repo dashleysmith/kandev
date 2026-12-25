@@ -533,6 +533,7 @@ func buildAgentStreamEventData(event agentctl.AgentEvent) *AgentStreamEventData 
 		SupportsAudio:                    event.SupportsAudio,
 		SupportsEmbeddedContext:          event.SupportsEmbeddedContext,
 		SupportsPromptQueueing:           event.SupportsPromptQueueing,
+		SupportsTurnSteering:             event.SupportsTurnSteering,
 		SupportsPromptSuggestions:        event.SupportsPromptSuggestions,
 		NativePromptSuggestionsSupported: event.NativePromptSuggestionsSupported,
 		AuthMethods:                      event.AuthMethods,

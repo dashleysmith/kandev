@@ -26,6 +26,7 @@ type capturedPrompt struct {
 	text       string
 	generation uint64
 	steer      bool
+	steerID    string
 }
 
 type blockingAttachmentReader struct {
@@ -60,6 +61,7 @@ type promptProbe struct {
 	seen         []capturedPrompt
 	ch           chan capturedPrompt
 	dropSteerAck bool // when set, steer frames get no response (simulates a stalled ack)
+	refuseSteer  bool // when set, steer frames are answered as not admitted
 }
 
 func newPromptProbe() *promptProbe {
@@ -79,16 +81,23 @@ func (p *promptProbe) install(mock *mockAgentServer) {
 				Text             string `json:"text"`
 				PromptGeneration uint64 `json:"prompt_generation"`
 				Steer            bool   `json:"steer"`
+				SteerID          string `json:"steer_id"`
 			}
 			_ = msg.ParsePayload(&payload)
-			cp := capturedPrompt{payload.Text, payload.PromptGeneration, payload.Steer}
+			cp := capturedPrompt{payload.Text, payload.PromptGeneration, payload.Steer, payload.SteerID}
 			p.mu.Lock()
 			drop := p.dropSteerAck && payload.Steer
+			refuse := p.refuseSteer && payload.Steer
 			p.seen = append(p.seen, cp)
 			p.mu.Unlock()
 			p.ch <- cp
 			if drop {
 				return nil // no response — the client's RPC waits until its deadline
+			}
+			if refuse {
+				resp, _ := ws.NewError(msg.ID, msg.Action, ws.ErrorCodeConflict, "refused",
+					map[string]interface{}{"kind": streams.SteerRefusalNotAdmitted})
+				return resp
 			}
 		}
 		return mock.defaultHandler(msg)
@@ -449,8 +458,8 @@ func TestSendPromptSteer_StalledAckReleasesLockWithinTimeout(t *testing.T) {
 
 	select {
 	case err := <-steerReturned:
-		if err == nil {
-			t.Fatal("stalled steer returned nil; expected the bounded dispatch to error")
+		if !errors.Is(err, streams.ErrSteerUncertain) {
+			t.Fatalf("stalled steer error = %v, want ErrSteerUncertain", err)
 		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("steer did not return within the dispatch timeout — lifecycle lock pinned")
@@ -469,6 +478,27 @@ func TestSendPromptSteer_StalledAckReleasesLockWithinTimeout(t *testing.T) {
 		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("predecessor completion wedged — steer did not release promptLifecycleMu")
+	}
+}
+
+// TestSendPromptSteer_RefusedByAgentctlIsNotDispatched proves that a steer the
+// agent never saw comes back as not dispatched, which admits it as an ordinary
+// prompt, and that the message keeps its identity on the wire.
+func TestSendPromptSteer_RefusedByAgentctlIsNotDispatched(t *testing.T) {
+	h := newSteerHarness(t)
+	h.startForegroundTurn(t, 1)
+	h.probe.mu.Lock()
+	h.probe.refuseSteer = true
+	h.probe.mu.Unlock()
+
+	_, err := h.mgr.sessionManager.SendPromptSteerWithDispatchCallback(
+		streams.WithSteerID(h.ctx, "message-1"), h.exec, "steer", false, nil, true, nil,
+	)
+	if !errors.Is(err, ErrSteerNotDispatched) {
+		t.Fatalf("refused steer error = %v, want ErrSteerNotDispatched", err)
+	}
+	if got := h.probe.next(t); got.steerID != "message-1" {
+		t.Fatalf("steer ID on the wire = %q, want message-1", got.steerID)
 	}
 }
 

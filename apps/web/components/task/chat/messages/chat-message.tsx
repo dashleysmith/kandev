@@ -26,6 +26,7 @@ import {
 import { entityReferencesFromMetadata } from "@/lib/entity-references/message-references";
 import { attachmentContentUrl } from "@/lib/api/domains/attachment-api";
 import { formatBytes } from "@/lib/utils/format-bytes";
+import { SteerStatusBadge, steerStatusFromMetadata, type SteerStatus } from "./steer-status-badge";
 import { renderUserMessageBody } from "./user-message-body";
 import { useMessageTaskOrigin } from "./message-task-origin-context";
 import { WokenByEntry, wakeTurnIdOf } from "./woken-by-entry";
@@ -108,6 +109,7 @@ type UserMessageMetadata = WorkflowMessageMetadata & {
   sender_session_id?: string;
   sender_session_name?: string;
   delivery_status?: string;
+  steer_status?: string;
 };
 
 function userMessageAttachments(metadata: UserMessageMetadata | undefined) {
@@ -141,6 +143,7 @@ function userMessageMetadataFlags(
     hasAttachments,
     deliveryBlocked: metadata?.delivery_status === "blocked",
     deliveryNotDelivered: metadata?.delivery_status === "not_delivered",
+    steerStatus: steerStatusFromMetadata(metadata?.steer_status),
   };
 }
 
@@ -161,6 +164,42 @@ function parseUserMessageMetadata(comment: Message) {
   };
 }
 
+/** Tells what became of a message after it left the composer. */
+function DeliveryBadges({
+  blocked,
+  notDelivered,
+  steerStatus,
+}: {
+  blocked: boolean;
+  notDelivered: boolean;
+  steerStatus: SteerStatus | null;
+}) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {blocked && (
+        <span
+          role="status"
+          data-testid="user-message-delivery-blocked"
+          className="inline-flex items-center rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] text-amber-700 dark:text-amber-300"
+        >
+          {t("task:deliveryMessageBlocked")}
+        </span>
+      )}
+      {notDelivered && (
+        <span
+          role="status"
+          data-testid="user-message-delivery-not-delivered"
+          className="inline-flex items-center rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] text-amber-700 dark:text-amber-300"
+        >
+          {t("task:deliveryMessageNotDelivered")}
+        </span>
+      )}
+      {steerStatus && <SteerStatusBadge status={steerStatus} />}
+    </>
+  );
+}
+
 function UserContextBadges({
   destinationTaskId,
   hasPlanMode,
@@ -170,6 +209,7 @@ function UserContextBadges({
   workflowMessage,
   deliveryBlocked,
   deliveryNotDelivered,
+  steerStatus,
 }: {
   destinationTaskId: string;
   hasPlanMode: boolean;
@@ -179,6 +219,7 @@ function UserContextBadges({
   workflowMessage: WorkflowStepMessageInfo | null;
   deliveryBlocked: boolean;
   deliveryNotDelivered: boolean;
+  steerStatus: SteerStatus | null;
 }) {
   const { t } = useTranslation();
   if (
@@ -188,30 +229,18 @@ function UserContextBadges({
     !senderTask &&
     !workflowMessage &&
     !deliveryBlocked &&
-    !deliveryNotDelivered
+    !deliveryNotDelivered &&
+    !steerStatus
   )
     return null;
   return (
     <div className="flex justify-end gap-1.5 mb-1 flex-wrap">
       {workflowMessage && <WorkflowStepMessageBadge workflow={workflowMessage} />}
-      {deliveryBlocked && (
-        <span
-          role="status"
-          data-testid="user-message-delivery-blocked"
-          className="inline-flex items-center rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] text-amber-700 dark:text-amber-300"
-        >
-          {t("task:deliveryMessageBlocked")}
-        </span>
-      )}
-      {deliveryNotDelivered && (
-        <span
-          role="status"
-          data-testid="user-message-delivery-not-delivered"
-          className="inline-flex items-center rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] text-amber-700 dark:text-amber-300"
-        >
-          {t("task:deliveryMessageNotDelivered")}
-        </span>
-      )}
+      <DeliveryBadges
+        blocked={deliveryBlocked}
+        notDelivered={deliveryNotDelivered}
+        steerStatus={steerStatus}
+      />
       {senderTask && <SenderTaskBadge sender={senderTask} destinationTaskId={destinationTaskId} />}
       {hasPlanMode && (
         <span className="inline-flex items-center gap-1 rounded-full bg-slate-500/20 px-2 py-0.5 text-[10px] text-slate-400">
@@ -351,6 +380,7 @@ function UserMessageContent({
     workflowMessage,
     deliveryBlocked,
     deliveryNotDelivered,
+    steerStatus,
   } = parseUserMessageMetadata(comment);
 
   return (
@@ -365,6 +395,7 @@ function UserMessageContent({
           workflowMessage={workflowMessage}
           deliveryBlocked={deliveryBlocked}
           deliveryNotDelivered={deliveryNotDelivered}
+          steerStatus={steerStatus}
         />
         <div
           data-testid="user-message-bubble"

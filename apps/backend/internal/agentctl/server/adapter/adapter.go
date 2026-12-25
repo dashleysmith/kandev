@@ -547,6 +547,21 @@ type SteerablePrompter interface {
 	) error
 }
 
+// TurnSteerer is implemented by an adapter that can hand a message to the agent
+// while a turn runs without taking that turn over. The turn keeps its single
+// completion owner, and a failed steer never ends it.
+//
+// SteerTurn returns once the message was handed over or refused. It returns
+// streams.ErrSteerNotAdmitted when nothing reached the agent, which makes an
+// ordinary prompt safe, and streams.ErrSteerUncertain when the message may have
+// arrived. The context carries the message's steer ID (streams.SteerID); what
+// the agent did with the message follows as a streams.EventTypeSteerOutcome
+// event.
+type TurnSteerer interface {
+	SupportsTurnSteering() bool
+	SteerTurn(ctx context.Context, message string, attachments []v1.MessageAttachment) error
+}
+
 // PromptAdmitter lets an adapter complete prompt admission before agentctl
 // acknowledges the prompt request, so an admission deferral can be returned as
 // a distinct refusal instead of an asynchronous prompt failure. On success the

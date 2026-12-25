@@ -730,13 +730,20 @@ func (c *Client) promptOnce(
 		PromptGeneration     uint64                 `json:"prompt_generation,omitempty"`
 		DeliverySubmissionID string                 `json:"delivery_submission_id,omitempty"`
 		Steer                bool                   `json:"steer,omitempty"`
+		SteerID              string                 `json:"steer_id,omitempty"`
 	}{
 		Text: text, Attachments: attachments, PromptGeneration: promptGeneration,
 		DeliverySubmissionID: submissionID, Steer: steer,
 	}
+	if steer {
+		payload.SteerID = streams.SteerID(ctx)
+	}
 
 	resp, err := c.sendStreamRequest(ctx, "agent.prompt", payload)
 	if err != nil {
+		if steer {
+			return steerRequestError(err)
+		}
 		return fmt.Errorf("prompt request failed: %w", err)
 	}
 
@@ -744,6 +751,9 @@ func (c *Client) promptOnce(
 		var errPayload ws.ErrorPayload
 		if err := resp.ParsePayload(&errPayload); err != nil {
 			return fmt.Errorf("prompt failed: unable to parse error")
+		}
+		if steerErr := steerRefusalError(errPayload); steerErr != nil {
+			return steerErr
 		}
 		if storageErr := promptStorageError(errPayload); storageErr != nil {
 			return storageErr

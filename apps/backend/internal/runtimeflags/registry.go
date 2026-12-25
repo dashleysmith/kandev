@@ -302,16 +302,17 @@ var registrations = []runtimeFlagRegistration{
 	},
 	{
 		definition: RuntimeFlagDefinition{
-			Key:         "features.claudeMidTurnSteering",
-			EnvVar:      "KANDEV_FEATURES_CLAUDE_MID_TURN_STEERING",
-			Kind:        KindFeature,
-			Label:       "Claude mid-turn steering",
-			Description: "Delivers a new prompt into a Claude turn that is still generating, instead of holding it until the turn ends.",
-			Stability:   StabilityExperimental,
-			RiskLevel:   RiskHigh,
-			RiskDescription: "Whether the agent folds the delivered prompt into the running turn is decided by the agent CLI and is not advertised over the protocol, " +
-				"so the message may instead run as the next turn. Enabling this also lets two prompts overlap on one session, which can misattribute a turn's " +
-				"completion, usage, or tool state. Use it for controlled testing and disable it if a session behaves unexpectedly.",
+			Key:    "features.claudeMidTurnSteering",
+			EnvVar: "KANDEV_FEATURES_CLAUDE_MID_TURN_STEERING",
+			Kind:   KindFeature,
+			Label:  "Claude mid-turn steering",
+			Description: "Sends a message to the agent while its turn is still running, instead of holding it until the turn ends. " +
+				"Applies to every agent that offers a way into a running turn, not only Claude.",
+			Stability: StabilityExperimental,
+			RiskLevel: RiskHigh,
+			RiskDescription: "The agent decides whether it takes the message in during the turn or after it. The message shows which of the two happened where the agent " +
+				"reports it, and otherwise says only that it was sent. With an agent that only accepts overlapping prompts, two prompts share one session, " +
+				"which can misattribute a turn's completion, usage, or tool state. Use it for controlled testing and disable it if a session behaves unexpectedly.",
 			RestartRequired: true,
 			Mutable:         true,
 		},

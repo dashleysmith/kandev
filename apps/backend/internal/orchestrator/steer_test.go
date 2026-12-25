@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kandev/kandev/internal/agent/runtime/lifecycle"
+	"github.com/kandev/kandev/internal/agentctl/types/streams"
 	"github.com/kandev/kandev/internal/events"
 	"github.com/kandev/kandev/internal/orchestrator/executor"
 	"github.com/kandev/kandev/internal/orchestrator/messagequeue"
@@ -120,6 +122,22 @@ func TestSteerEligible_GatedByFlagCapabilityAndState(t *testing.T) {
 		}
 		if svc.SteerEligible(sessionID, models.TaskSessionStateRunning) {
 			t.Fatal("background-idle session is steer-eligible with handoff off")
+		}
+	})
+
+	t.Run("adapter steering alone is eligible and never admits a handoff", func(t *testing.T) {
+		svc := createTestService(setupTestRepo(t), newMockStepGetter(), newMockTaskRepo())
+		svc.config.ClaudeMidTurnSteering = true
+		svc.config.ClaudeBackgroundPromptHandoff = true
+		svc.handleAgentCapabilitiesEvent(t.Context(), &lifecycle.AgentStreamEventPayload{
+			SessionID: sessionID, Data: &lifecycle.AgentStreamEventData{SupportsTurnSteering: true},
+		})
+		setGenerating(svc)
+		if !svc.SteerEligible(sessionID, models.TaskSessionStateRunning) {
+			t.Fatal("a session whose adapter steers should be steer-eligible")
+		}
+		if svc.claudeBackgroundPromptHandoffEnabled(sessionID) {
+			t.Fatal("adapter steering must not enable background prompt handoff")
 		}
 	})
 
@@ -557,4 +575,44 @@ func TestDrainPaths_DeferToInFlightSteer(t *testing.T) {
 			t.Fatalf("queue count = %v, want 1 (message must remain queued)", status)
 		}
 	})
+}
+
+// TestSteerOutcomeEvent_MarksOnlyTheSteeredMessage pins the way back: the
+// agent's evidence lands on the message it belongs to, and an event without a
+// known message or outcome changes nothing.
+func TestSteerOutcomeEvent_MarksOnlyTheSteeredMessage(t *testing.T) {
+	const sessionID = "session-outcome"
+	for outcome, want := range map[streams.SteerOutcome]models.MessageSteerStatus{
+		streams.SteerOutcomeInTurn:       models.MessageSteerStatusInTurn,
+		streams.SteerOutcomeAfterTurn:    models.MessageSteerStatusAfterTurn,
+		streams.SteerOutcomeNotDelivered: models.MessageSteerStatusNotDelivered,
+		streams.SteerOutcomeUncertain:    models.MessageSteerStatusUncertain,
+	} {
+		t.Run(string(outcome), func(t *testing.T) {
+			svc := createTestService(setupTestRepo(t), newMockStepGetter(), newMockTaskRepo())
+			creator := &mockMessageCreator{}
+			svc.messageCreator = creator
+			event := streams.NewSteerOutcomeEvent("native", "message-1", outcome)
+			svc.handleAgentStreamEvent(t.Context(), &lifecycle.AgentStreamEventPayload{
+				TaskID: "task", SessionID: sessionID,
+				Data: &lifecycle.AgentStreamEventData{Type: event.Type, Data: event.Data},
+			})
+			if got := creator.steerStatuses[sessionID+"/message-1"]; got != want {
+				t.Fatalf("steer status = %q, want %q", got, want)
+			}
+		})
+	}
+
+	svc := createTestService(setupTestRepo(t), newMockStepGetter(), newMockTaskRepo())
+	creator := &mockMessageCreator{}
+	svc.messageCreator = creator
+	for _, event := range []streams.AgentEvent{
+		streams.NewSteerOutcomeEvent("native", "", streams.SteerOutcomeInTurn),
+		streams.NewSteerOutcomeEvent("native", "message-1", "steered"),
+	} {
+		svc.handleSteerOutcomeEvent(t.Context(), sessionID, event.Data)
+	}
+	if len(creator.steerStatuses) != 0 {
+		t.Fatalf("incomplete outcomes were recorded: %v", creator.steerStatuses)
+	}
 }

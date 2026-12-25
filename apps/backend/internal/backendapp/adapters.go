@@ -1987,6 +1987,15 @@ func (a *messageCreatorAdapter) SetUserMessageDeliveryStatus(
 	return a.svc.SetUserMessageDeliveryStatus(ctx, messageID, agentSessionID, status)
 }
 
+// SetUserMessageSteerStatus records what became of a steered user message.
+func (a *messageCreatorAdapter) SetUserMessageSteerStatus(
+	ctx context.Context,
+	messageID, agentSessionID string,
+	status models.MessageSteerStatus,
+) (bool, error) {
+	return a.svc.SetUserMessageSteerStatus(ctx, messageID, agentSessionID, status)
+}
+
 // CreateCompletedUserMessageIdempotent records a user message in an
 // already-completed lifecycle-only turn.
 func (a *messageCreatorAdapter) CreateCompletedUserMessageIdempotent(

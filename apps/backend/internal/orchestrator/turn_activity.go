@@ -79,6 +79,11 @@ type turnActivity struct {
 	// execution-lifetime state and is deliberately never persisted — a restart
 	// with no connected execution must read as not capable.
 	promptQueueing bool
+
+	// turnSteering records that the connected adapter can hand a message to the
+	// agent during a turn and report its outcome. It gates only steering, never
+	// prompt handoff, and is execution-lifetime state like promptQueueing.
+	turnSteering bool
 }
 
 // backgroundWork binds a detached workload to the execution that launched it.
@@ -1263,6 +1268,34 @@ func (s *Service) sessionAdvertisesPromptQueueing(sessionID string) bool {
 	queueing := ta.promptQueueing
 	ta.mu.Unlock()
 	return queueing
+}
+
+// sessionAdvertisesTurnSteering reports whether a message can go into the running
+// turn of sessionID, either through the adapter's own steering or through an
+// agent that accepts a concurrent prompt. Fails closed without a live record.
+func (s *Service) sessionAdvertisesTurnSteering(sessionID string) bool {
+	if sessionID == "" {
+		return false
+	}
+	ta := s.lockTurnActivity(sessionID, false)
+	if ta == nil {
+		return false
+	}
+	defer ta.mu.Unlock()
+	return ta.turnSteering || ta.promptQueueing
+}
+
+// recordSessionTurnSteering stores the adapter's steering capability.
+func (s *Service) recordSessionTurnSteering(sessionID string, steering bool) {
+	if sessionID == "" {
+		return
+	}
+	ta := s.lockTurnActivity(sessionID, true)
+	if ta == nil {
+		return
+	}
+	ta.turnSteering = steering
+	ta.mu.Unlock()
 }
 
 // recordSessionPromptQueueing stores the negotiated advertisement for sessionID.
