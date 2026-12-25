@@ -147,6 +147,7 @@ func mergeAllowlistedProviderErrorMetadata(projection *streams.ProviderError, er
 	if projection.HTTPStatus == 0 {
 		projection.HTTPStatus = providerHTTPStatusFromData(reqErr.Data)
 	}
+	mergeQuotaResetTime(projection, reqErr.Data)
 }
 
 // providerErrorFromACPPrompt projects the safe message from a terminal ACP

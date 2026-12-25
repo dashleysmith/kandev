@@ -19,7 +19,7 @@ result into the existing localized quota recovery surface.
 
 | Requirement | Design sections |
 | --- | --- |
-| `REQ-AGENTS-CLAUDE-SESSION-LIMIT-001` | [Classification](#classification), [Reset clock](#reset-clock), [Consumer integration](#consumer-integration), [Quota recovery surface](#quota-recovery-surface), [Compatibility](#compatibility) |
+| `REQ-AGENTS-CLAUDE-SESSION-LIMIT-001` | [Classification](#classification), [Reset clock](#reset-clock), [Structured reset time](#structured-reset-time), [Consumer integration](#consumer-integration), [Quota recovery surface](#quota-recovery-surface), [Compatibility](#compatibility) |
 
 ## Components and responsibilities
 
@@ -96,6 +96,27 @@ Retain this separation and do not persist raw text.
 
 The provider diagnostic already carries `OccurredAt`; `classifyKanbanFailure` passes it through the internal `routingerr.Input.OccurredAt` field.
 No new stream/event field or automatic replay authority is introduced.
+
+## Structured reset time
+
+ACP adapters can report the reset in the data of the terminal error.
+`mergeQuotaResetTime` reads two shapes into the existing `ProviderError.ResetAt`, for ACP v1 and v2:
+
+- `resetsAt`, an RFC 3339 time.
+- `rateLimit.resetsAt`, in Unix seconds, only when `rateLimit.status` is `rejected`.
+  Other statuses describe a quota that is still usable.
+
+Keep the time only when the error classifies as `CodeQuotaLimited`.
+A rate limit that ends within minutes therefore keeps its existing retry timing.
+Drop values outside the years 2020 to 2100.
+No other field of the error data crosses the adapter boundary here.
+
+The structured time reaches `Classify` as `ResetHint` and outranks a clock in the notice text, which stays the fallback.
+It also gives the weekly limit a time, which its text cannot.
+The quota card, dynamic routing and Office backoff use it without a change of their own.
+
+The [quota recovery plan](../../../plans/claude-quota-recovery-surface/plan.md) reads no raw provider fields, because its display fix used only the classified result.
+This projection goes beyond that plan on purpose: a clock in the text cannot give every limit a reset time, and an allowlisted time exposes no other provider data.
 
 ## Consumer integration
 
