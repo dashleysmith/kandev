@@ -48,6 +48,8 @@ type Adapter struct {
 	blocked                bool
 	turn                   *promptTurn
 	scope                  *interactionScope
+	steering               steering
+	steerHold              time.Duration
 	settings               []streams.ConfigOption
 	settingsComplete       bool
 	verifiedOptionIDs      []string
@@ -68,6 +70,7 @@ func NewAdapter(cfg *shared.Config, log *logger.Logger) *Adapter {
 		scheduledOwnership:     shared.NewScheduledTurnOwnership(),
 		contextWindowOwnership: shared.NewContextWindowOwnership(),
 		updateOrder:            newUpdateSequencer(),
+		steerHold:              steerHoldTimeout,
 	}
 }
 
@@ -178,6 +181,7 @@ func (a *Adapter) publishCapabilities() {
 	if caps := a.promptCapabilities(); caps != nil {
 		event.SupportsImage = caps.Image != nil
 	}
+	event.SupportsTurnSteering = a.SupportsTurnSteering()
 	a.emit(event)
 }
 
@@ -376,6 +380,7 @@ func (a *Adapter) project(update func(*eventBatch)) {
 	if settled != nil {
 		a.mu.Lock()
 		a.turn = nil
+		a.pruneSteers()
 		a.state.unsolicitedRunning = false
 		a.state.unsolicitedActivity = false
 		a.state.unsolicitedOtherActivity = false

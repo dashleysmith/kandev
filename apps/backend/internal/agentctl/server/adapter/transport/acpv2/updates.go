@@ -476,9 +476,8 @@ func (a *Adapter) projectMessage(
 		state.messages[key] = content
 	}
 	if key.kind == wire.UpdateUserMessage {
-		if batch != nil && !known && a.turn != nil && key.session == a.turn.session && a.turn.userMessage == "" {
-			a.turn.userMessage = string(key.id)
-			a.settleTurn(a.turn, batch)
+		if batch != nil && !known && key.session == a.session {
+			a.observeUserMessage(string(key.id), batch)
 		}
 		return false
 	}
@@ -553,6 +552,9 @@ func (a *Adapter) observeForeground(update *wire.StateUpdate, batch *eventBatch)
 	reason, _ := update.StopReason.Get()
 	wasTerminal := turn.terminal
 	turn.observeState(string(update.State), string(reason))
+	if !wasTerminal && turn.terminal {
+		a.steering.idles++
+	}
 	// The first terminal state owns the diagnostic even if acknowledgement arrives later.
 	if !wasTerminal && turn.terminal && reason == wire.StopReasonError {
 		turn.providerError = a.stateProviderErrorLocked(update)

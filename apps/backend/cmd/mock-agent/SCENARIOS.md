@@ -40,6 +40,8 @@ For dynamic fallback delivery, set `E2E_MOCK_AGENT_DYNAMIC_FALLBACK_RELEASE_FILE
 The ACP v2 fixture accepts `/e2e:acp-v2-hold` to send an answer and hold
 foreground work until cancellation. Other prompts complete with a fixed
 answer. The fixture stores its replay history in the task workspace.
+`/e2e:acp-v2-steer-in-turn` and `/e2e:acp-v2-steer-after-turn` hold the turn until
+the next prompt and take that prompt in during the turn or after it.
 
 ## Emitter helpers
 

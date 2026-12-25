@@ -29,6 +29,8 @@ Local task chat negotiates the highest supported ACP version automatically.
 - **AC-AGENTS-ACP-V2-002.4:** Kandev attaches configured MCP servers that use an advertised transport. The session reports attachment evidence through the existing MCP diagnostics.
 - **AC-AGENTS-ACP-V2-002.5:** Each ACP v2 prompt dispatch, including synthetic scheduled wake prompts, shall record a fresh turn-start baseline and emit one `turn_started` event for that session before provider prompt dispatch, clearing background-parking attestation from the prior turn. An admitted-but-aborted prompt and a provider-initiated continuation without prompt dispatch shall not advance the baseline; a native session change shall clear it.
 - **AC-AGENTS-ACP-V2-002.6:** Provider-MCP replacement settlement shall use a provider-generation baseline independent of the prompt-dispatch liveness baseline. An idle restored session without a prompt shall remain replacement-eligible, while a provider-owned process started since attachment, including before the latest prompt, shall still block replacement until it settles.
+- **AC-AGENTS-ACP-V2-002.7:** While mid-turn steering is on, a message sent during a running v2 turn shall go to the agent at once as a prompt of its own. The running turn shall stay the only turn and end once, after the agent has worked on the message. A failure of that prompt shall not end the running turn.
+- **AC-AGENTS-ACP-V2-002.8:** Kandev shall report that the agent took such a message in during the turn only when the agent's updates prove it, and otherwise follow the [steered message outcome](../../platform/requirements/steered-message-outcome.md).
 
 ### REQ-AGENTS-ACP-V2-003: Restore the same conversation
 
