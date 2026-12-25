@@ -7,7 +7,9 @@
 The completed-tool admission boundary and continuation prompt are amended by
 [ADR-2026-10-05-hidden-completed-tool-continuation](2026-10-05-hidden-completed-tool-continuation.md).
 The [capacity continuation amendment](2026-10-05-capacity-continuation-after-completed-tools.md)
-adds a narrow exception for completed effects on the same usable runtime. This
+adds a narrow exception for completed effects on the same usable runtime. The
+proposed [quota reset decision](2026-12-25-opt-in-resume-after-quota-reset.md)
+adds a separate, opt-in resume with its own risk contract and durable wait. This
 decision retains authority over transport-loss continuation and native
 restoration. The original replay, native identity, ownership, and rollout
 constraints remain.
