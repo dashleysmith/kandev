@@ -29,7 +29,9 @@ content generic, keep Codex pairing intact, and use the sanitized provider
 diagnostic for the task turn-error attention preview.
 
 Do not add classifier rules, read raw provider fields, add recovery actions,
-start automatic retries, or wake a task at the reset deadline.
+start automatic retries, or wake a task at the reset deadline. A later,
+opt-in package adds that wake separately:
+[Resume after quota reset](../quota-reset-resume/plan.md).
 
 ## Technical approach
 

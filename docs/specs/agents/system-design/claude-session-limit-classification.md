@@ -132,8 +132,10 @@ Invocation correlation and output/tool safety remain prerequisites for automatic
 
 `routingerr.Decide(ContextKanban, ...)` keeps fixed-profile quota failures in manual recovery.
 The existing localized quota recovery surface consumes validated Claude ACP
-prompt diagnostics as described below. It promises no automatic wake at
-Claude's reset time.
+prompt diagnostics as described below. The card itself promises no automatic
+wake at Claude's reset time. A profile can opt in to one through
+[resume after quota reset](../../platform/system-design/quota-reset-resume.md),
+which consumes this classification and its reset hint.
 
 Legacy Office consumes the same result through `SchedulerService.HandlePostStartFailure` and `applyPostStartFallback`.
 These functions update provider health, finish the failed route attempt, and requeue the run before terminal agent-failure accounting.
