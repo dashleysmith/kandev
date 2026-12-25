@@ -384,6 +384,9 @@ func (s *Service) handleAgentStreamEvent(ctx context.Context, payload *lifecycle
 	case "log":
 		s.handleAgentLogEvent(ctx, payload)
 
+	case streams.EventTypeSteerOutcome:
+		s.handleSteerOutcomeEvent(ctx, payload.SessionID, payload.Data.Data)
+
 	case streams.EventTypeTurnStarted:
 		if streams.IsOpencodeScheduledTurnData(payload.Data.Data) {
 			if !s.scheduledTurnStartAllowed(payload.SessionID, payload.Data.OperationID) {
@@ -5698,6 +5701,7 @@ func (s *Service) handleAgentCapabilitiesEvent(ctx context.Context, payload *lif
 	// bus below is only broadcast. Skipping it when no bus is configured would
 	// silently make a capable agent ineligible.
 	s.recordSessionPromptQueueing(sessionID, payload.Data.SupportsPromptQueueing)
+	s.recordSessionTurnSteering(sessionID, payload.Data.SupportsTurnSteering)
 	s.recordPromptSuggestionSource(ctx, sessionID, payload.Data.SupportsPromptSuggestions)
 	if s.eventBus == nil {
 		return

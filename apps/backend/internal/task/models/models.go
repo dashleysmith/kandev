@@ -2098,6 +2098,43 @@ const (
 	MessageDeliveryStatusNotDelivered = "not_delivered"
 )
 
+// MessageMetaKeySteerStatus records what is known about a user message that was
+// sent into a running turn. It is separate from the delivery status, which
+// other flows read as the fate of a prompt that owns a turn.
+const MessageMetaKeySteerStatus = "steer_status"
+
+// MessageSteerStatus is one step of what Kandev knows about a steered message.
+type MessageSteerStatus string
+
+const (
+	// MessageSteerStatusSent means the message was handed over and nothing
+	// proves yet whether the agent took it in during the turn.
+	MessageSteerStatusSent         MessageSteerStatus = "sent"
+	MessageSteerStatusInTurn       MessageSteerStatus = "in_turn"
+	MessageSteerStatusAfterTurn    MessageSteerStatus = "after_turn"
+	MessageSteerStatusNotDelivered MessageSteerStatus = "not_delivered"
+	// MessageSteerStatusUncertain means the message may have arrived. It is not
+	// sent again.
+	MessageSteerStatusUncertain MessageSteerStatus = "uncertain"
+)
+
+// Supersedes reports whether this status says more than the recorded one. The
+// request and the agent's evidence travel separately, so either can come first:
+// "sent" never replaces anything, "uncertain" replaces only "sent", and an
+// established outcome is final.
+func (s MessageSteerStatus) Supersedes(recorded MessageSteerStatus) bool {
+	switch s {
+	case MessageSteerStatusSent:
+		return recorded == ""
+	case MessageSteerStatusUncertain:
+		return recorded == "" || recorded == MessageSteerStatusSent
+	case MessageSteerStatusInTurn, MessageSteerStatusAfterTurn, MessageSteerStatusNotDelivered:
+		return recorded == "" || recorded == MessageSteerStatusSent || recorded == MessageSteerStatusUncertain
+	default:
+		return false
+	}
+}
+
 const (
 	// MessageAuthorUser indicates a message from a human user
 	MessageAuthorUser MessageAuthorType = "user"

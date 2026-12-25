@@ -706,6 +706,11 @@ type AgentEvent struct {
 	// turn. See docs/specs/platform/requirements/mid-turn-steering.md.
 	SupportsPromptQueueing bool `json:"supports_prompt_queueing"`
 
+	// SupportsTurnSteering indicates the adapter can hand a message to the agent
+	// while a turn runs and report what became of it. Unlike
+	// SupportsPromptQueueing it says nothing about prompt handoff.
+	SupportsTurnSteering bool `json:"supports_turn_steering,omitempty"`
+
 	// SupportsPromptSuggestions indicates this session asked an agent with
 	// established native support for next-prompt suggestions. It is the
 	// effective enablement value: support alone is not enough. Only such

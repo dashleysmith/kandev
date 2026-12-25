@@ -156,6 +156,8 @@ type PromptRequest struct {
 	// otherwise it degrades silently to an ordinary prompt, which is the
 	// specified behavior for an agent that cannot steer.
 	Steer bool `json:"steer,omitempty"`
+	// SteerID identifies the steered message in the outcome event that follows.
+	SteerID string `json:"steer_id,omitempty"`
 }
 
 // PromptResponse is the response to a prompt call
@@ -1494,6 +1496,9 @@ func (s *Server) handleWSPrompt(ctx context.Context, msg *ws.Message) *ws.Messag
 	// until unresolved delivery has been reconciled.
 	if resp := unresolvedDeliveryResponse(msg, deliveryCapability, req.Steer); resp != nil {
 		return resp
+	}
+	if steerer, ok := turnSteererFor(adapter, req); ok {
+		return s.steerRunningTurn(ctx, msg, steerer, req)
 	}
 
 	preparation := s.prepareWSPromptAdmission(ctx, msg, adapter, req, deliveryCapability.Durable, req.Steer && promptSteerSupported(adapter))

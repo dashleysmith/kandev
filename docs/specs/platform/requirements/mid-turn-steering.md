@@ -15,6 +15,8 @@ native exact-turn delivery and an intentional queue bypass only when the user
 chooses Send now. Its separate capability and gate do not change the queue-first,
 opportunistic ACP behavior documented here. The later package has its own
 requirements, design and evidence; historical results below do not prove native support.
+[Steered message outcome](steered-message-outcome.md) owns what a message shows afterwards
+and the ways into a turn that need no second prompt owner.
 
 ## Overview
 
@@ -32,7 +34,7 @@ concurrent prompting, preserving ongoing work and ordered queued messages.
 - **AC-PLATFORM-MID-TURN-STEERING-001.1:** While a steer-capable session is generating, operator input SHALL reach the running turn rather than waiting for the turn to end.
 - **AC-PLATFORM-MID-TURN-STEERING-001.2:** Steering is additive, not destructive: it MUST NOT cancel the running turn, discard completed tool work, or drop the turn's accumulated context.
 - **AC-PLATFORM-MID-TURN-STEERING-001.3:** Steer eligibility is **negotiated from the connected agent**, never inferred from an agent name or a normalized message shape. An agent that does not advertise the capability keeps exactly today's queue behavior.
-- **AC-PLATFORM-MID-TURN-STEERING-001.4:** Delivery is **opportunistic**. Kandev delivers the steer to an agent that advertises it can accept a prompt while one is in flight; whether the agent folds that prompt into the live turn or runs it as the next turn is the agent's decision and is not advertised over the protocol. Both outcomes MUST produce correct transcripts, correct attribution, and no operator-visible error.
+- **AC-PLATFORM-MID-TURN-STEERING-001.4:** Delivery is **opportunistic**. Kandev delivers the steer to an agent that advertises it can accept a prompt while one is in flight; whether the agent folds that prompt into the live turn or runs it as the next turn is the agent's decision and is not known in advance. Both outcomes MUST produce correct transcripts, correct attribution, and no operator-visible error.
 - **AC-PLATFORM-MID-TURN-STEERING-001.5:** A steered turn's completion SHALL be attributed to the work that actually produced it. When an agent settles the predecessor's prompt early to hand the turn to the steer, that early settlement MUST NOT be presented to the operator as the predecessor's answer, and MUST NOT trigger predecessor-owned cleanup that would sweep live tool work, consume the successor's usage, or clear the successor's trace.
 - **AC-PLATFORM-MID-TURN-STEERING-001.6:** Background work that was live when the turn was handed off SHALL stay live and continue to report, including work whose completion arrives with no prompt in flight.
 - **AC-PLATFORM-MID-TURN-STEERING-001.7:** Message order is preserved. While a session still has queued messages, new input continues to queue; steering applies only when nothing is already queued ahead of it.
@@ -85,8 +87,7 @@ correction matters most.
   which is the only promise Kandev can honestly make: the capability is
   advertised by the bridge, while whether the message folds into the live turn is
   decided by the separately-versioned agent CLI underneath it. The composer
-  affordance therefore commits to delivery, never to folding, and the deferred
-  outcome MUST be indistinguishable from an ordinary queued message arriving.
+  affordance therefore commits to sending, never to folding.
 - The behavior ships behind a default-off runtime toggle and remains a
   kill-switch after rollout.
 
@@ -99,7 +100,6 @@ Reuses the existing session contracts in
   `agentCapabilities._meta.claudeCode.promptQueueing: true` is the negotiated
   precondition that the agent accepts `session/prompt` while another is in
   flight. Kandev already retains `agentCapabilities` including its `_meta` map.
-  No new protocol method is introduced and no new ACP RPC is required.
 - **Session record / boot payload / `session.state_changed` /
   `session.activity_changed`** — a boolean `supports_steering`. True only when
   the session's connected agent advertised the capability, the runtime toggle is
@@ -137,9 +137,8 @@ a steer is the single new reason a `RUNNING` session accepts direct input.
 - The agent does not advertise the capability: input queues exactly as today. No
   steer affordance is shown.
 - The toggle is off: input queues exactly as today, for every agent.
-- The agent advertises the capability but rejects the concurrent prompt: the
-  steer is reported as queued, the operator sees no error, and the message runs
-  as the next turn.
+- The agent advertises the capability but rejects the concurrent prompt: no error
+  is shown, and the message says only that it was sent.
 - The agent accepts the steer but never folds it: `deferred`. Correct
   transcript, no error.
 - **The advertised capability and the actual behavior come from independently
@@ -197,9 +196,9 @@ Collapsing them is the mistake this table exists to prevent — in particular,
 | Outcome | When | Operator sees |
 |---|---|---|
 | **Steered** | The agent accepted the concurrent prompt and folded it into the running turn. | The message acts on the running turn. |
-| **Deferred** | The agent accepted the concurrent prompt but ran it as the next turn — including an agent that refuses concurrency outright, and an installation whose CLI is too old to fold. | Reported as queued. Correct transcript, **no error**. |
+| **Deferred** | The agent accepted the concurrent prompt but ran it as the next turn — including an agent that refuses concurrency outright, and an installation whose CLI is too old to fold. | The message never claims that it joined the turn. Correct transcript, **no error**. |
 | **Degraded to an ordinary prompt** | The steer provably never reached the agent: the session became ineligible before dispatch, or there was no live dispatched turn to fold into (admitted-but-not-dispatched, or already completed). | Ordinary queue behavior, in submission order. **No error.** |
-| **Errored** | The write or its acknowledgement failed *ambiguously* — delivery to the agent cannot be ruled out. | The error surfaces. The message is **never** re-sent, because it may already be in flight. |
+| **Errored** | The write or its acknowledgement failed *ambiguously* — delivery to the agent cannot be ruled out. | Its delivery is shown as unknown. The message is **never** re-sent, because it may already be in flight. |
 
 ## Known residuals
 
@@ -210,7 +209,7 @@ asynchronous agent boundary. All are gated behind the default-off toggle.
   the concurrent `session/prompt` on a goroutine. Once the request has been
   accepted no client-side fallback can fire, so if the concurrent prompt then
   fails on an agent that advertised prompt queueing yet rejects it (abnormal),
-  the message can be stranded with success already reported.
+  the message stays at `sent` although the agent did not take it.
 - **The fold is decided agent-side, and the predecessor may settle first.** The
   lifecycle lock closes the backend-side selection/dispatch race, but the
   acknowledgement proves acceptance, not a fold: the predecessor turn is
@@ -291,8 +290,7 @@ and is never persisted.
 
 ## Out of scope
 
-- Adding a steer RPC to ACP, or adopting an agent-specific steer primitive such
-  as Codex `turn/steer`. This feature uses only the existing prompt method.
+- Adopting an agent-specific steer primitive such as Codex `turn/steer`.
 - Making the fold itself detectable in advance. The agent does not advertise it
   and Kandev must not infer it from a version string.
 - A minimum agent-CLI version floor, a version warning, or any version-derived

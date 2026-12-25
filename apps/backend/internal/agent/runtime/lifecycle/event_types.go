@@ -362,6 +362,7 @@ type AgentStreamEventData struct {
 	SupportsAudio             bool `json:"supports_audio"`
 	SupportsEmbeddedContext   bool `json:"supports_embedded_context"`
 	SupportsPromptQueueing    bool `json:"supports_prompt_queueing"`
+	SupportsTurnSteering      bool `json:"supports_turn_steering,omitempty"`
 	SupportsPromptSuggestions bool `json:"supports_prompt_suggestions,omitempty"`
 	// NativePromptSuggestionsSupported is provider support only, independent of
 	// the user preference. Nil means an older producer or another transport did

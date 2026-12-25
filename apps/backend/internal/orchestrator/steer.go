@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/kandev/kandev/internal/agentctl/types/streams"
 	"github.com/kandev/kandev/internal/orchestrator/executor"
 	"github.com/kandev/kandev/internal/orchestrator/messagequeue"
 	"github.com/kandev/kandev/internal/task/models"
@@ -13,7 +14,7 @@ import (
 )
 
 // ErrSteerNotEligible means the session cannot be steered right now: the
-// experiment is off, the connected agent did not advertise prompt queueing, or
+// experiment is off, the connected agent offers no way into a running turn, or
 // the session is not in a generating RUNNING state. The caller falls back to its
 // ordinary prompt path (the session may since have become promptable).
 var ErrSteerNotEligible = errors.New("session is not eligible for mid-turn steering")
@@ -26,8 +27,9 @@ const steerQueuedStopReason = "steer_queued"
 // delivered as a mid-turn steer rather than queued. It is a pure read used by
 // the composer contract and by the message handler before it decides to steer.
 //
-// Eligibility requires all of: the runtime experiment enabled, the connected
-// agent's negotiated prompt-queueing advertisement, and a RUNNING session whose
+// Eligibility requires all of: the runtime experiment enabled, a negotiated way
+// into the running turn (the adapter's own steering, or an agent that accepts a
+// concurrent prompt), and a RUNNING session whose
 // foreground is generating (a background-idle session already accepts prompts
 // through the handoff path and does not need steering).
 func (s *Service) SteerEligible(sessionID string, state models.TaskSessionState) bool {
@@ -37,7 +39,7 @@ func (s *Service) SteerEligible(sessionID string, state models.TaskSessionState)
 	if state != models.TaskSessionStateRunning {
 		return false
 	}
-	if !s.sessionAdvertisesPromptQueueing(sessionID) {
+	if !s.sessionAdvertisesTurnSteering(sessionID) {
 		return false
 	}
 	// A background-idle session is already promptable via the handoff path;
@@ -235,6 +237,45 @@ func (s *Service) dispatchSteer(
 		StopReason:   result.StopReason,
 		AgentMessage: result.AgentMessage,
 	}, nil
+}
+
+// Queued reports that a steer joined the message queue instead of being sent.
+func (r *PromptResult) Queued() bool {
+	return r != nil && r.StopReason == steerQueuedStopReason
+}
+
+// handleSteerOutcomeEvent records what the agent did with one steered message.
+// The message row itself verifies the session, so an outcome cannot mark a
+// message of another session.
+func (s *Service) handleSteerOutcomeEvent(ctx context.Context, sessionID string, data any) {
+	messageID, outcome, ok := streams.SteerOutcomeFromData(data)
+	if !ok || sessionID == "" || s.messageCreator == nil {
+		return
+	}
+	found, err := s.messageCreator.SetUserMessageSteerStatus(
+		ctx, messageID, sessionID, steerStatusForOutcome(outcome),
+	)
+	if err != nil || !found {
+		s.logger.Warn("could not record the outcome of a steered message",
+			zap.String("session_id", sessionID),
+			zap.String("message_id", messageID),
+			zap.String("outcome", string(outcome)),
+			zap.Bool("message_found", found),
+			zap.Error(err))
+	}
+}
+
+func steerStatusForOutcome(outcome streams.SteerOutcome) models.MessageSteerStatus {
+	switch outcome {
+	case streams.SteerOutcomeInTurn:
+		return models.MessageSteerStatusInTurn
+	case streams.SteerOutcomeAfterTurn:
+		return models.MessageSteerStatusAfterTurn
+	case streams.SteerOutcomeNotDelivered:
+		return models.MessageSteerStatusNotDelivered
+	default:
+		return models.MessageSteerStatusUncertain
+	}
 }
 
 // isSteerInFlight reports whether sessionID has a steer admitted but not yet

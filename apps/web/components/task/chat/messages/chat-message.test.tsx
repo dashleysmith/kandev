@@ -618,6 +618,47 @@ describe("ChatMessage blocked delivery badge", () => {
   });
 });
 
+describe("ChatMessage steer status badge", () => {
+  it.each([
+    ["sent", "Sent. The agent has not confirmed it."],
+    ["in_turn", "Taken in during the turn"],
+    ["after_turn", "Taken in after the turn"],
+    ["not_delivered", "Not delivered. Send it again."],
+    ["uncertain", "Delivery unknown. Kandev did not send it again."],
+  ])("says what is known about a message with status %s", async (status, label) => {
+    await activateLocale("en");
+    const Wrapper = wrapper();
+    render(
+      <Wrapper>
+        <ChatMessage
+          comment={userMessage({
+            content: "Use the other file",
+            metadata: { steer_status: status },
+          })}
+          label="Message"
+          className=""
+        />
+      </Wrapper>,
+    );
+    expect(screen.getByTestId("user-message-steer-status").textContent).toBe(label);
+  });
+
+  it("shows nothing for an ordinary message or a status it does not know", () => {
+    const Wrapper = wrapper();
+    render(
+      <Wrapper>
+        <ChatMessage comment={userMessage({ content: "Plain" })} label="Message" className="" />
+        <ChatMessage
+          comment={userMessage({ content: "Newer", metadata: { steer_status: "steered" } })}
+          label="Message"
+          className=""
+        />
+      </Wrapper>,
+    );
+    expect(screen.queryByTestId("user-message-steer-status")).toBeNull();
+  });
+});
+
 describe("ChatMessage not-delivered badge", () => {
   it("shows the localized not-delivered status on the saved user instruction", async () => {
     await activateLocale("en");

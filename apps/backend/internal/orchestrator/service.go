@@ -132,6 +132,9 @@ type MessageCreator interface {
 	// SetUserMessageDeliveryStatus sets the delivery status on an exact
 	// session-owned user message. It reports whether the message exists.
 	SetUserMessageDeliveryStatus(ctx context.Context, messageID, agentSessionID, status string) (bool, error)
+	// SetUserMessageSteerStatus records what became of an exact session-owned
+	// user message that was sent into a running turn.
+	SetUserMessageSteerStatus(ctx context.Context, messageID, agentSessionID string, status models.MessageSteerStatus) (bool, error)
 	// CreateCompletedUserMessageIdempotent records a user message in an
 	// already-completed lifecycle-only turn. It never starts or adopts an
 	// active conversation turn.

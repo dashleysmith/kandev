@@ -16,6 +16,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/kandev/kandev/internal/agent/runtime/lifecycle"
+	"github.com/kandev/kandev/internal/agentctl/types/streams"
 	"github.com/kandev/kandev/internal/common/logger"
 	"github.com/kandev/kandev/internal/entityrefs"
 	builtinintent "github.com/kandev/kandev/internal/mcp/intent"
@@ -170,6 +171,9 @@ type canvasGuidanceProjection struct {
 	initialTaskBriefDispatchOwner bool
 	deliverySubmissionID          string
 	queueResume                   orchestrator.UserQueueResume
+	// queueWhenBusy queues the prompt behind a turn that still runs. It is set
+	// only when the recorded message was meant for that very turn.
+	queueWhenBusy bool
 }
 
 // userQueueResumer reads and ends the Stop effects that a user message may end.
@@ -2005,13 +2009,17 @@ func (h *MessageHandlers) forwardMessageAsSteer(
 	queueResume orchestrator.UserQueueResume,
 ) {
 	var err error
-	steerCtx := messagequeue.WithResumeStopID(ctx, queueResume.StopID)
+	var result *orchestrator.PromptResult
+	steerCtx := streams.WithSteerID(messagequeue.WithResumeStopID(ctx, queueResume.StopID), deliverySubmissionID)
 	if steerer, ok := h.orchestrator.(recordedMessageSteerer); ok {
-		_, err = steerer.SteerRecordedMessage(steerCtx, taskID, sessionID, content, model, planMode, attachments)
+		result, err = steerer.SteerRecordedMessage(steerCtx, taskID, sessionID, content, model, planMode, attachments)
 	} else {
-		_, err = h.orchestrator.SteerTask(steerCtx, taskID, sessionID, content, model, planMode, attachments)
+		result, err = h.orchestrator.SteerTask(steerCtx, taskID, sessionID, content, model, planMode, attachments)
 	}
 	if err == nil {
+		if !result.Queued() {
+			h.recordSteerStatus(ctx, sessionID, deliverySubmissionID, models.MessageSteerStatusSent)
+		}
 		return
 	}
 	if errors.Is(err, orchestrator.ErrSteerNotEligible) {
@@ -2023,16 +2031,43 @@ func (h *MessageHandlers) forwardMessageAsSteer(
 		// targets a RUNNING session, never a CREATED one, so this takes the
 		// ordinary prompt branch (PromptTask + resume + error handling).
 		h.forwardMessageAsPrompt(ctx, taskID, sessionID, "", content, model, planMode, attachments, nil, false, "",
-			canvasGuidanceProjection{deliverySubmissionID: deliverySubmissionID, queueResume: queueResume})
+			canvasGuidanceProjection{deliverySubmissionID: deliverySubmissionID, queueWhenBusy: true, queueResume: queueResume})
 		return
 	}
 	if errors.Is(err, orchestrator.ErrSessionRecoveryRequired) {
 		h.markDeliveryMessageBlocked(ctx, sessionID, deliverySubmissionID)
 		return
 	}
+	if errors.Is(err, streams.ErrSteerUncertain) &&
+		h.recordSteerStatus(ctx, sessionID, deliverySubmissionID, models.MessageSteerStatusUncertain) {
+		return
+	}
 	if !isAgentReportedError(err) {
+		if !errors.Is(err, streams.ErrSteerUncertain) {
+			h.recordSteerStatus(ctx, sessionID, deliverySubmissionID, models.MessageSteerStatusNotDelivered)
+		}
 		h.createPromptErrorMessage(ctx, taskID, sessionID, err)
 	}
+}
+
+// recordSteerStatus shows on the message what is known about its way into the
+// running turn. It reports whether the message carries a status now.
+func (h *MessageHandlers) recordSteerStatus(
+	ctx context.Context, sessionID, messageID string, status models.MessageSteerStatus,
+) bool {
+	if messageID == "" || h.service == nil {
+		return false
+	}
+	found, err := h.service.SetUserMessageSteerStatus(ctx, messageID, sessionID, status)
+	if err != nil {
+		h.logger.Warn("failed to record the status of a steered message",
+			zap.String("session_id", sessionID),
+			zap.String("message_id", messageID),
+			zap.String("status", string(status)),
+			zap.Error(err))
+		return false
+	}
+	return found
 }
 
 // forwardMessageAsPrompt sends a user message to the agent as a prompt.
@@ -2194,6 +2229,10 @@ func (h *MessageHandlers) forwardMessageAsPrompt(
 	}, err) {
 		return
 	}
+	if err != nil && len(canvasGuidance) > 0 && canvasGuidance[0].queueWhenBusy &&
+		h.queuePromptIfTurnRuns(ctx, taskID, sessionID, content, model, planMode, attachments, deliverySubmissionID, queueResume, err) {
+		return
+	}
 	if err != nil && h.queuePromptIfAdmissionDeferred(
 		ctx, taskID, sessionID, content, model, planMode, attachments, deliverySubmissionID, queueResume, err,
 	) {
@@ -2321,6 +2360,37 @@ func (h *MessageHandlers) queuePromptIfAdmissionDeferred(
 	h.logger.Info("queued accepted prompt after admission deferral",
 		zap.String("task_id", taskID),
 		zap.String("session_id", sessionID))
+	return true
+}
+
+// queuePromptIfTurnRuns queues a message that no longer fits into the turn it
+// was meant for while that turn still closes. Nothing reached the agent, so the
+// queue delivers it once, at the turn boundary.
+func (h *MessageHandlers) queuePromptIfTurnRuns(
+	ctx context.Context,
+	taskID, sessionID, content, model string,
+	planMode bool,
+	attachments []v1.MessageAttachment,
+	messageID string,
+	queueResume orchestrator.UserQueueResume,
+	promptErr error,
+) bool {
+	if !errors.Is(promptErr, orchestrator.ErrAgentPromptInProgress) || messageID == "" {
+		return false
+	}
+	metadata := orchestrator.NewUserMessageMeta().WithPlanMode(planMode).WithAttachments(attachments).ToMap()
+	if metadata == nil {
+		metadata = make(map[string]interface{})
+	}
+	metadata[orchestrator.MetaKeyTurnStartAlreadyProcessed] = true
+	metadata[messagequeue.MetadataDurableTranscriptMessageID] = messageID
+	if err := h.queueComposerPrompt(
+		ctx, taskID, sessionID, content, model, planMode, attachments, metadata, true, queueResume,
+	); err != nil {
+		h.logger.Warn("failed to queue a message behind the running turn",
+			zap.String("task_id", taskID), zap.String("session_id", sessionID), zap.Error(err))
+		return false
+	}
 	return true
 }
 

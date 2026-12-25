@@ -4911,6 +4911,7 @@ type mockMessageCreator struct {
 	userMessageErr            error
 	idempotentUserMessages    map[string]struct{}
 	userMessageStatuses       map[string]string
+	steerStatuses             map[string]models.MessageSteerStatus
 	userMessageStatusFn       func(messageID, sessionID, status string) (bool, error)
 	permissionClaimFn         func(context.Context, models.PermissionResolutionClaimRequest) (*models.PermissionResolutionClaimResult, error)
 	permissionFinishFn        func(context.Context, models.PermissionResolutionFinalizeRequest) (*models.PermissionResolutionFinalizeResult, error)
@@ -4968,6 +4969,20 @@ func (m *mockMessageCreator) CreateUserMessageIdempotent(
 	m.idempotentUserMessages[messageID] = struct{}{}
 	m.userMessages = append(m.userMessages, mockUserMessage{taskID, content, sessionID, turnID, metadata})
 	return nil
+}
+
+func (m *mockMessageCreator) SetUserMessageSteerStatus(
+	_ context.Context,
+	messageID, sessionID string,
+	status models.MessageSteerStatus,
+) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.steerStatuses == nil {
+		m.steerStatuses = make(map[string]models.MessageSteerStatus)
+	}
+	m.steerStatuses[sessionID+"/"+messageID] = status
+	return true, nil
 }
 
 func (m *mockMessageCreator) SetUserMessageDeliveryStatus(

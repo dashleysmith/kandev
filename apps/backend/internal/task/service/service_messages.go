@@ -1391,6 +1391,32 @@ func (s *Service) SetUserMessageDeliveryStatus(
 	ctx context.Context,
 	messageID, sessionID, status string,
 ) (bool, error) {
+	return s.setUserMessageStatus(ctx, messageID, sessionID, models.MessageMetaKeyDeliveryStatus, status,
+		func(current string) bool {
+			return current != status &&
+				(current != models.MessageDeliveryStatusDelivered || status != models.MessageDeliveryStatusBlocked)
+		})
+}
+
+// SetUserMessageSteerStatus records what became of a user message that was sent
+// into a running turn. A status that says less than the recorded one is ignored.
+func (s *Service) SetUserMessageSteerStatus(
+	ctx context.Context,
+	messageID, sessionID string,
+	status models.MessageSteerStatus,
+) (bool, error) {
+	return s.setUserMessageStatus(ctx, messageID, sessionID, models.MessageMetaKeySteerStatus, string(status),
+		func(current string) bool { return status.Supersedes(models.MessageSteerStatus(current)) })
+}
+
+// setUserMessageStatus writes one status key on an exact session-owned user
+// message when replaces accepts the recorded value. It reports whether the
+// message exists.
+func (s *Service) setUserMessageStatus(
+	ctx context.Context,
+	messageID, sessionID, key, status string,
+	replaces func(current string) bool,
+) (bool, error) {
 	if messageID == "" || sessionID == "" || status == "" {
 		return false, nil
 	}
@@ -1416,19 +1442,14 @@ func (s *Service) SetUserMessageDeliveryStatus(
 		message.AuthorType != models.MessageAuthorUser {
 		return false, nil
 	}
-	currentStatus := ""
-	if message.Metadata != nil {
-		currentStatus, _ = message.Metadata[models.MessageMetaKeyDeliveryStatus].(string)
-	}
-	if currentStatus == status ||
-		(currentStatus == models.MessageDeliveryStatusDelivered && status == models.MessageDeliveryStatusBlocked) {
+	if current, _ := message.Metadata[key].(string); !replaces(current) {
 		return true, nil
 	}
 	metadata := make(map[string]interface{}, len(message.Metadata)+1)
-	for key, value := range message.Metadata {
-		metadata[key] = value
+	for existing, value := range message.Metadata {
+		metadata[existing] = value
 	}
-	metadata[models.MessageMetaKeyDeliveryStatus] = status
+	metadata[key] = status
 	message.Metadata = metadata
 	if err := s.UpdateMessage(messageCtx, message); err != nil {
 		return false, err

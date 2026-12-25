@@ -2345,8 +2345,9 @@ var steerDispatchTimeout = 5 * time.Second
 // stalled connection, and the history append is done after the lock is released.
 //
 // Returns (false, nil) when there is nothing to steer into — no live generation,
-// or the stream is not connected — so the orchestrator can admit an ordinary
-// prompt.
+// a stream that is not connected, or an agent that has no running turn — so the
+// orchestrator can admit an ordinary prompt. Every other error may follow a
+// write and is never retried.
 // It deliberately uses the single fast RPC, not dispatchPrompt's reconnect path:
 // a disconnected stream means there is no live turn to fold into, and reconnect
 // can block for seconds, which must not run under the lifecycle lock.
@@ -2361,7 +2362,8 @@ func (sm *SessionManager) tryDispatchSteer(
 	}
 	dispatched, err := sm.dispatchSteerLocked(ctx, execution, prompt, attachments)
 	if err != nil {
-		if isAgentStreamNotConnectedErr(err) {
+		var notSent *agentctl.RequestNotSentError
+		if errors.As(err, &notSent) || isAgentStreamNotConnectedErr(err) {
 			return false, nil
 		}
 		return false, err

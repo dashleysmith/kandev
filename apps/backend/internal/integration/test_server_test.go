@@ -201,6 +201,14 @@ func (a *testMessageCreatorAdapter) SetUserMessageDeliveryStatus(
 	return a.svc.SetUserMessageDeliveryStatus(ctx, messageID, agentSessionID, status)
 }
 
+func (a *testMessageCreatorAdapter) SetUserMessageSteerStatus(
+	ctx context.Context,
+	messageID, agentSessionID string,
+	status models.MessageSteerStatus,
+) (bool, error) {
+	return a.svc.SetUserMessageSteerStatus(ctx, messageID, agentSessionID, status)
+}
+
 func (a *testMessageCreatorAdapter) CreateCompletedUserMessageIdempotent(
 	ctx context.Context,
 	messageID, taskID, content, agentSessionID string,
