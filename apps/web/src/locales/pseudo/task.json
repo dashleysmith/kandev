@@ -3855,5 +3855,11 @@
   "recoverySessionAttention": "Ńēēďś àţţēńţĩōń",
   "recoverySessionStatusLabel": "{{session}}: {{status}}",
   "recoveryFactsSession": "Śēĺēćţēď śēśśĩōń: {{session}}",
-  "changesRecoveryPaused": "Śàvēď ćĥàńĝēś àŕē ōũţ ōƒ ďàţē ŵĥĩĺē ţĥē śēśśĩōń ŕēćōńńēćţś. À ŕēƒŕēśĥ ŕũńś àƒţēŕ ŕēćōvēŕŷ."
+  "changesRecoveryPaused": "Śàvēď ćĥàńĝēś àŕē ōũţ ōƒ ďàţē ŵĥĩĺē ţĥē śēśśĩōń ŕēćōńńēćţś. À ŕēƒŕēśĥ ŕũńś àƒţēŕ ŕēćōvēŕŷ.",
+  "quotaResumeWaiting": "Ũśàĝē ĺĩḿĩţ ŕēàćĥēď. Ŕēśũḿēś àũţōḿàţĩćàĺĺŷ àţ {{time}}.",
+  "quotaResumeCancel": "Ćàńćēĺ àũţōḿàţĩć ŕēśũḿē",
+  "quotaResumeCancelFailed": "Ćōũĺď ńōţ ćàńćēĺ ţĥē àũţōḿàţĩć ŕēśũḿē.",
+  "quotaResumeNoNewResetTime": "Ţĥē ũśàĝē ĺĩḿĩţ ŵàś ŕēàćĥēď àĝàĩń ŵĩţĥōũţ à ńēŵ ŕēśēţ ţĩḿē. Śēńď à ḿēśśàĝē ţō ćōńţĩńũē.",
+  "quotaResumeNotResumed": "Ţĥē ũśàĝē ĺĩḿĩţ ĥàś ŕēśēţ, ƀũţ Ķàńďēv ćōũĺď ńōţ ŕēśũḿē ţĥē śēśśĩōń. Śēńď à ḿēśśàĝē ţō ćōńţĩńũē.",
+  "quotaResumeDeliveryUnknown": "Ķàńďēv ćōũĺď ńōţ ćōńƒĩŕḿ ţĥàţ ţĥē àĝēńţ ŕēćēĩvēď ţĥē ŕēśũḿē ḿēśśàĝē. Ćĥēćķ ţĥē ćōńvēŕśàţĩōń ƀēƒōŕē ŷōũ śēńď àńōţĥēŕ ḿēśśàĝē."
 }

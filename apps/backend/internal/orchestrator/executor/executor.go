@@ -583,6 +583,7 @@ type AgentProfileInfo struct {
 	FallbackModel              string
 	AutoFallback               bool
 	RequireExactModel          bool
+	ResumeAfterQuotaReset      bool
 	ConfigOptions              map[string]string
 	AutoApprove                bool
 	DangerouslySkipPermissions bool

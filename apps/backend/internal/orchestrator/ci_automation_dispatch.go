@@ -75,6 +75,9 @@ func (s *Service) dispatchCIAutomationPrompt(
 	if err := s.checkSessionRecoveryBlock(ctx, session.ID); err != nil {
 		return ciAutomationDispatchResult{}, err
 	}
+	if s.quotaResumeHoldsQueue(ctx, session.ID) {
+		return s.queueOrReplaceCIAutomationPrompt(ctx, session, params, params.AllowNewRound)
+	}
 	switch session.State {
 	case models.TaskSessionStateCreated, models.TaskSessionStateRunning, models.TaskSessionStateStarting:
 		return s.queueOrReplaceCIAutomationPrompt(ctx, session, params, params.AllowNewRound)

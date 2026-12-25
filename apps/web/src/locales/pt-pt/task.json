@@ -3855,5 +3855,11 @@
   "recoverySessionAttention": "Requer atenção",
   "recoverySessionStatusLabel": "{{session}}: {{status}}",
   "recoveryFactsSession": "Sessão selecionada: {{session}}",
-  "changesRecoveryPaused": "As alterações guardadas estão desatualizadas enquanto a sessão restabelece a ligação. É feita uma atualização após a recuperação."
+  "changesRecoveryPaused": "As alterações guardadas estão desatualizadas enquanto a sessão restabelece a ligação. É feita uma atualização após a recuperação.",
+  "quotaResumeWaiting": "Limite de utilização atingido. Retoma automática: {{time}}.",
+  "quotaResumeCancel": "Cancelar a retoma automática",
+  "quotaResumeCancelFailed": "Não foi possível cancelar a retoma automática.",
+  "quotaResumeNoNewResetTime": "O limite de utilização foi novamente atingido sem uma nova hora de reposição. Envie uma mensagem para continuar.",
+  "quotaResumeNotResumed": "O limite de utilização foi reposto, mas o Kandev não conseguiu retomar a sessão. Envie uma mensagem para continuar.",
+  "quotaResumeDeliveryUnknown": "O Kandev não conseguiu confirmar que o agente recebeu a mensagem de retoma. Verifique a conversa antes de enviar outra mensagem."
 }

@@ -2,7 +2,7 @@
 id: "02-wait-and-resume"
 specification_version: 1
 title: "Wait and resume"
-status: pending
+status: done
 wave: 2
 depends_on: ["01-profile-option"]
 finishes_after: []
@@ -111,4 +111,147 @@ Tasks 01-profile-option.
 
 ## Results
 
-Pending.
+- The orchestrator package passes with the race detector.
+- The executor and WebSocket handler tests pass.
+- The browser journey found that clients kept showing a wait after its message was
+  sent. The record is now published before provider I/O, and the dispatch test
+  checks what clients hold.
+- After **Cancel**, the next queue sweep sends a held message and no resume message
+  follows.
+
+```json
+[
+  {
+    "id": "start-wait",
+    "attempt": 1,
+    "observed": "Both settlement paths started a wait only for an eligible quota failure with a known reset. A repeated reset time stopped it.",
+    "revision": "8fc299751a70c794de5ce68d84787d4aa2e4d313 (since rewritten) plus the implementation of this package",
+    "digest": "da29356c3437bd35dbe9ee86c51285a5d8b8b5064e3dc8ae9925dcacf29d5b74",
+    "verdict": "pass",
+    "evidence": [
+      ".kandev/proof/quota-reset-resume/orchestrator-race.log"
+    ],
+    "sha256": {
+      ".kandev/proof/quota-reset-resume/orchestrator-race.log": "b90e82cb3d666407bcfbca6f1b72b6c1dc77d47aeaa88ac6e8bdc84966e8b698"
+    }
+  },
+  {
+    "id": "start-wait",
+    "attempt": 2,
+    "observed": "Both settlement paths started a wait only for an eligible quota failure with a known reset. A repeated reset time stopped it.",
+    "revision": "295305842679a9280da25607aec5f21f5e894310 plus the structured reset time and this package",
+    "digest": "9b9adad4b051800e0bf8c28c7c6df61e63059d32d691372664061aba4a3b1347",
+    "verdict": "pass",
+    "resolution": "Rechecked after the reset time became a separate change and the requirement for Cancel was reworded.",
+    "evidence": [
+      ".kandev/proof/quota-reset-resume/run2/orchestrator.log"
+    ],
+    "sha256": {
+      ".kandev/proof/quota-reset-resume/run2/orchestrator.log": "57ba69022314d9e9558492d5097ca1e2dc067e1d17a1274f4c861be7b988cb5b"
+    }
+  },
+  {
+    "id": "start-wait",
+    "attempt": 3,
+    "observed": "Both settlement paths started a wait only for an eligible quota failure with a known reset. A repeated reset time stopped it.",
+    "revision": "295305842679a9280da25607aec5f21f5e894310 plus the structured reset time and this package",
+    "digest": "72ff0672e30777d0ff10bd45fafbf05e51733cfb3c69ecac64aa367a9e15d14e",
+    "verdict": "pass",
+    "resolution": "Rechecked after the timing of the queue after Cancel was corrected.",
+    "evidence": [
+      ".kandev/proof/quota-reset-resume/run3/orchestrator.log"
+    ],
+    "sha256": {
+      ".kandev/proof/quota-reset-resume/run3/orchestrator.log": "06d2c7cda5dbbad4a9bfbe1419ba70326f0475244d0ac2b6350b4277b5a3cb1e"
+    }
+  },
+  {
+    "id": "one-message",
+    "attempt": 1,
+    "observed": "One message was sent in the recorded conversation, also after a runtime was lost. Clients stopped showing the wait. A delivery with an unknown outcome was not repeated.",
+    "revision": "8fc299751a70c794de5ce68d84787d4aa2e4d313 (since rewritten) plus the implementation of this package",
+    "digest": "da29356c3437bd35dbe9ee86c51285a5d8b8b5064e3dc8ae9925dcacf29d5b74",
+    "verdict": "pass",
+    "evidence": [
+      ".kandev/proof/quota-reset-resume/orchestrator-race.log"
+    ],
+    "sha256": {
+      ".kandev/proof/quota-reset-resume/orchestrator-race.log": "b90e82cb3d666407bcfbca6f1b72b6c1dc77d47aeaa88ac6e8bdc84966e8b698"
+    }
+  },
+  {
+    "id": "one-message",
+    "attempt": 2,
+    "observed": "One message was sent in the recorded conversation, also after a runtime was lost. Clients stopped showing the wait. A delivery with an unknown outcome was not repeated.",
+    "revision": "295305842679a9280da25607aec5f21f5e894310 plus the structured reset time and this package",
+    "digest": "9b9adad4b051800e0bf8c28c7c6df61e63059d32d691372664061aba4a3b1347",
+    "verdict": "pass",
+    "resolution": "Rechecked after the reset time became a separate change and the requirement for Cancel was reworded.",
+    "evidence": [
+      ".kandev/proof/quota-reset-resume/run2/orchestrator.log"
+    ],
+    "sha256": {
+      ".kandev/proof/quota-reset-resume/run2/orchestrator.log": "57ba69022314d9e9558492d5097ca1e2dc067e1d17a1274f4c861be7b988cb5b"
+    }
+  },
+  {
+    "id": "one-message",
+    "attempt": 3,
+    "observed": "One message was sent in the recorded conversation, also after a runtime was lost. Clients stopped showing the wait. A delivery with an unknown outcome was not repeated.",
+    "revision": "295305842679a9280da25607aec5f21f5e894310 plus the structured reset time and this package",
+    "digest": "72ff0672e30777d0ff10bd45fafbf05e51733cfb3c69ecac64aa367a9e15d14e",
+    "verdict": "pass",
+    "resolution": "Rechecked after the timing of the queue after Cancel was corrected.",
+    "evidence": [
+      ".kandev/proof/quota-reset-resume/run3/orchestrator.log"
+    ],
+    "sha256": {
+      ".kandev/proof/quota-reset-resume/run3/orchestrator.log": "06d2c7cda5dbbad4a9bfbe1419ba70326f0475244d0ac2b6350b4277b5a3cb1e"
+    }
+  },
+  {
+    "id": "user-first",
+    "attempt": 1,
+    "observed": "Messages of the user went first. Every ending action removed the wait, and nothing was sent afterwards.",
+    "revision": "8fc299751a70c794de5ce68d84787d4aa2e4d313 (since rewritten) plus the implementation of this package",
+    "digest": "da29356c3437bd35dbe9ee86c51285a5d8b8b5064e3dc8ae9925dcacf29d5b74",
+    "verdict": "pass",
+    "evidence": [
+      ".kandev/proof/quota-reset-resume/orchestrator-race.log"
+    ],
+    "sha256": {
+      ".kandev/proof/quota-reset-resume/orchestrator-race.log": "b90e82cb3d666407bcfbca6f1b72b6c1dc77d47aeaa88ac6e8bdc84966e8b698"
+    }
+  },
+  {
+    "id": "user-first",
+    "attempt": 2,
+    "observed": "Messages of the user went first. Every ending action removed the wait, and no resume message followed. After a cancel the next queue sweep sent the held message.",
+    "revision": "295305842679a9280da25607aec5f21f5e894310 plus the structured reset time and this package",
+    "digest": "9b9adad4b051800e0bf8c28c7c6df61e63059d32d691372664061aba4a3b1347",
+    "verdict": "pass",
+    "resolution": "Rechecked after the reset time became a separate change and the requirement for Cancel was reworded.",
+    "evidence": [
+      ".kandev/proof/quota-reset-resume/run2/orchestrator.log"
+    ],
+    "sha256": {
+      ".kandev/proof/quota-reset-resume/run2/orchestrator.log": "57ba69022314d9e9558492d5097ca1e2dc067e1d17a1274f4c861be7b988cb5b"
+    }
+  },
+  {
+    "id": "user-first",
+    "attempt": 3,
+    "observed": "Messages of the user went first. Every ending action removed the wait, and no resume message followed. After a cancel the next queue sweep sent the held message.",
+    "revision": "295305842679a9280da25607aec5f21f5e894310 plus the structured reset time and this package",
+    "digest": "72ff0672e30777d0ff10bd45fafbf05e51733cfb3c69ecac64aa367a9e15d14e",
+    "verdict": "pass",
+    "resolution": "Rechecked after the timing of the queue after Cancel was corrected.",
+    "evidence": [
+      ".kandev/proof/quota-reset-resume/run3/orchestrator.log"
+    ],
+    "sha256": {
+      ".kandev/proof/quota-reset-resume/run3/orchestrator.log": "06d2c7cda5dbbad4a9bfbe1419ba70326f0475244d0ac2b6350b4277b5a3cb1e"
+    }
+  }
+]
+```

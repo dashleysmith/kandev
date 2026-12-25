@@ -42,6 +42,7 @@ const expectedCamelCaseProfile = {
   fallbackModel: "",
   autoFallback: false,
   requireExactModel: false,
+  resumeAfterQuotaReset: false,
   mode: "acp",
   allowIndexing: true,
   autoApprove: false,
@@ -201,7 +202,9 @@ describe("normalizeAgentProfile", () => {
       fallback_model: "gpt-5",
       auto_fallback: true,
       require_exact_model: true,
+      resume_after_quota_reset: true,
     });
+    expect(result.resumeAfterQuotaReset).toBe(true);
     expect(result.fallbackModel).toBe("gpt-5");
     expect(result.autoFallback).toBe(true);
     expect(result.requireExactModel).toBe(true);
@@ -212,6 +215,7 @@ describe("normalizeAgentProfile", () => {
     expect(result.fallbackModel).toBe("");
     expect(result.autoFallback).toBe(false);
     expect(result.requireExactModel).toBe(false);
+    expect(result.resumeAfterQuotaReset).toBe(false);
   });
 
   it("normalizes a dynamic profile document and preserves candidate order", () => {
@@ -400,6 +404,7 @@ describe("toAgentProfilePayload", () => {
       fallbackModel: "gpt-5",
       autoFallback: true,
       requireExactModel: true,
+      resumeAfterQuotaReset: true,
     });
     expect(payload).toEqual({
       id: SAMPLE_ID,
@@ -407,6 +412,7 @@ describe("toAgentProfilePayload", () => {
       fallback_model: "gpt-5",
       auto_fallback: true,
       require_exact_model: true,
+      resume_after_quota_reset: true,
     });
   });
 

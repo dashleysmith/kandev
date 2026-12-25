@@ -169,6 +169,11 @@ const UI_SETTINGS_COVERAGE_INVENTORY: SettingsCoverageEvidence[] = [
     "require_exact_model",
     PROFILE_MODEL_FIELDS_SOURCE,
   ),
+  profileField(
+    "agent-profile-resume-after-quota-reset",
+    "resume_after_quota_reset",
+    source("apps/web/components/settings/quota-resume-field.tsx", PROFILE_DTO_SOURCE),
+  ),
   supported(
     "agent-profile-mode",
     "agent_profile",

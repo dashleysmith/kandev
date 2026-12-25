@@ -2,7 +2,7 @@
 id: "03-session-notice"
 specification_version: 1
 title: "Session notice and journey"
-status: pending
+status: done
 wave: 3
 depends_on: ["01-profile-option", "02-wait-and-resume"]
 finishes_after: []
@@ -114,4 +114,307 @@ Tasks 01-profile-option, 02-wait-and-resume.
 
 ## Results
 
-Pending.
+- `quota-reset-resume.spec.ts` passes in `chromium`: the option, the wait, a backend
+  restart, and one message in the same conversation.
+- `mobile-quota-reset-resume.spec.ts` passes in `mobile-chrome`: the notice, its
+  touch target, and a cancelled wait that sends no resume message.
+- The notice tests, the locale check and the public documentation tests pass.
+
+```json
+[
+  {
+    "id": "notice-states",
+    "attempt": 1,
+    "observed": "The notice showed the time with Cancel, or the reason with Dismiss, and nothing for other records.",
+    "revision": "8fc299751a70c794de5ce68d84787d4aa2e4d313 (since rewritten) plus the implementation of this package",
+    "digest": "f7666df74f1a877149df338d72f5b6021fcdc6c8b72b2bd7d64d2f6425ccbe40",
+    "verdict": "pass",
+    "evidence": [
+      ".kandev/proof/quota-reset-resume/notice.log"
+    ],
+    "sha256": {
+      ".kandev/proof/quota-reset-resume/notice.log": "8c1166933da2d1806b2a04d933d01fb8d83048f657d17d2908865e0d5dfa152e"
+    }
+  },
+  {
+    "id": "notice-states",
+    "attempt": 2,
+    "observed": "The notice showed the time with Cancel, or the reason with Dismiss, and nothing for other records.",
+    "revision": "295305842679a9280da25607aec5f21f5e894310 plus the structured reset time and this package",
+    "digest": "487caed12640cc5709c128b5564ac7290445c5efabd61904a59e5c027f479cb6",
+    "verdict": "pass",
+    "resolution": "Rechecked after the reset time became a separate change and the requirement for Cancel was reworded.",
+    "evidence": [
+      ".kandev/proof/quota-reset-resume/run2/notice.log"
+    ],
+    "sha256": {
+      ".kandev/proof/quota-reset-resume/run2/notice.log": "9caa2a22de76af85026d9d2fada7b69ca738794becd0112850c3536e8c89fc7a"
+    }
+  },
+  {
+    "id": "notice-states",
+    "attempt": 3,
+    "observed": "The notice showed the time with Cancel, or the reason with Dismiss, and nothing for other records.",
+    "revision": "295305842679a9280da25607aec5f21f5e894310 plus the structured reset time and this package",
+    "digest": "95372dcc6546d9cf0634dc68b50bd133a39fc61149ca32534703ca44d9f04cea",
+    "verdict": "pass",
+    "resolution": "Rechecked after the timing of the queue after Cancel was corrected.",
+    "evidence": [
+      ".kandev/proof/quota-reset-resume/run3/notice.log"
+    ],
+    "sha256": {
+      ".kandev/proof/quota-reset-resume/run3/notice.log": "4a8698c46c5b240dd51edee0f853e9cf4440a4792a4f51d48ac1433ff0b2eeec"
+    }
+  },
+  {
+    "id": "resume-journey",
+    "attempt": 1,
+    "observed": "The resume message was sent once and at the right time, but the notice stayed visible because clients did not learn that the wait was over.",
+    "revision": "8fc299751a70c794de5ce68d84787d4aa2e4d313 (since rewritten) plus the implementation of this package",
+    "digest": "Historical failed run, input snapshot unavailable",
+    "verdict": "fail",
+    "evidence": [
+      ".kandev/proof/quota-reset-resume/chromium-attempt-1.log"
+    ],
+    "sha256": {
+      ".kandev/proof/quota-reset-resume/chromium-attempt-1.log": "2192b3bb2cc18637f72d54d9833ff4bd5bbc4ece5bbbe9276a3490ff038588d7"
+    }
+  },
+  {
+    "id": "resume-journey",
+    "attempt": 2,
+    "observed": "The wait kept its time across a reload and a backend restart. One resume message appeared about one minute after the reset, and the agent answered below it.",
+    "revision": "8fc299751a70c794de5ce68d84787d4aa2e4d313 (since rewritten) plus the implementation of this package",
+    "digest": "f7666df74f1a877149df338d72f5b6021fcdc6c8b72b2bd7d64d2f6425ccbe40",
+    "verdict": "pass",
+    "evidence": [
+      ".kandev/proof/quota-reset-resume/chromium.log"
+    ],
+    "sha256": {
+      ".kandev/proof/quota-reset-resume/chromium.log": "9f463b49817f830f7162b864e4bc54232bb153412e8100791eae11f50974a408",
+      ".kandev/proof/quota-reset-resume/quota-reset-resume--quota-reset-resume-option.png": "5bbeeb8e62cdee64b123806567c922ab79d1b31b4f27967d626e2b9829cde235",
+      ".kandev/proof/quota-reset-resume/quota-reset-resume--quota-reset-resume-waiting.png": "1f1a9fe7912741cb662b360f3ae3a84703735779c622b2a3ef0c0a4e94dfdc69",
+      ".kandev/proof/quota-reset-resume/quota-reset-resume--quota-reset-resume-resumed.png": "70894a0e89a568e938a479a46584ad7574ac5cede3d73c58290b1ad2ed50c37c"
+    },
+    "review": {
+      "desktop/settings": {
+        "capture": ".kandev/proof/quota-reset-resume/quota-reset-resume--quota-reset-resume-option.png",
+        "simplicity": "One switch in the list of profile options. The text says what it does and what it costs.",
+        "visual": "The card matches its neighbors in spacing, type and switch position.",
+        "simplicity_verdict": "pass",
+        "visual_verdict": "pass"
+      },
+      "desktop/waiting": {
+        "capture": ".kandev/proof/quota-reset-resume/quota-reset-resume--quota-reset-resume-waiting.png",
+        "simplicity": "One row states the reason and the time, with one action.",
+        "visual": "The amber row aligns with the composer and does not compete with the error above it.",
+        "simplicity_verdict": "pass",
+        "visual_verdict": "pass"
+      },
+      "desktop/resumed": {
+        "capture": ".kandev/proof/quota-reset-resume/quota-reset-resume--quota-reset-resume-resumed.png",
+        "simplicity": "The notice is gone. The transcript shows one resume message and the answer.",
+        "visual": "The resume message uses the normal message style and stays readable at full width.",
+        "simplicity_verdict": "pass",
+        "visual_verdict": "pass"
+      }
+    },
+    "resolution": "The record is published before provider I/O, and the dispatch test checks what clients hold."
+  },
+  {
+    "id": "resume-journey",
+    "attempt": 3,
+    "observed": "The wait kept its time across a reload and a backend restart. One resume message appeared about one minute after the reset, and the agent answered below it.",
+    "revision": "295305842679a9280da25607aec5f21f5e894310 plus the structured reset time and this package",
+    "digest": "487caed12640cc5709c128b5564ac7290445c5efabd61904a59e5c027f479cb6",
+    "verdict": "pass",
+    "resolution": "Rechecked after the reset time became a separate change and the requirement for Cancel was reworded.",
+    "evidence": [
+      ".kandev/proof/quota-reset-resume/run2/chromium.log"
+    ],
+    "review": {
+      "desktop/settings": {
+        "capture": ".kandev/proof/quota-reset-resume/run2/quota-reset-resume--quota-reset-resume-option.png",
+        "simplicity": "One switch in the list of profile options. The text says what it does and what it costs.",
+        "visual": "The card matches its neighbors in spacing, type and switch position.",
+        "simplicity_verdict": "pass",
+        "visual_verdict": "pass"
+      },
+      "desktop/waiting": {
+        "capture": ".kandev/proof/quota-reset-resume/run2/quota-reset-resume--quota-reset-resume-waiting.png",
+        "simplicity": "One row states the reason and the time, with one action.",
+        "visual": "The amber row aligns with the composer and does not compete with the error above it.",
+        "simplicity_verdict": "pass",
+        "visual_verdict": "pass"
+      },
+      "desktop/resumed": {
+        "capture": ".kandev/proof/quota-reset-resume/run2/quota-reset-resume--quota-reset-resume-resumed.png",
+        "simplicity": "The notice is gone. The transcript shows one resume message and the answer.",
+        "visual": "The resume message uses the normal message style and stays readable at full width.",
+        "simplicity_verdict": "pass",
+        "visual_verdict": "pass"
+      }
+    },
+    "sha256": {
+      ".kandev/proof/quota-reset-resume/run2/chromium.log": "c7944bcc40a549229210bf0f9be7078ede0e5c6983ddb6051bdb41b777b7b5b0",
+      ".kandev/proof/quota-reset-resume/run2/quota-reset-resume--quota-reset-resume-option.png": "5bbeeb8e62cdee64b123806567c922ab79d1b31b4f27967d626e2b9829cde235",
+      ".kandev/proof/quota-reset-resume/run2/quota-reset-resume--quota-reset-resume-waiting.png": "4652a7228e5056ab4e184732bbffde39cc05217f0214ee2cae1f739c2748026b",
+      ".kandev/proof/quota-reset-resume/run2/quota-reset-resume--quota-reset-resume-resumed.png": "9f4e54c4b1830c028b6a13312338f753a3885d480005165d25e1a6b7438a6f1f"
+    }
+  },
+  {
+    "id": "resume-journey",
+    "attempt": 4,
+    "observed": "The wait kept its time across a reload and a backend restart. One resume message appeared about one minute after the reset, and the agent answered below it.",
+    "revision": "295305842679a9280da25607aec5f21f5e894310 plus the structured reset time and this package",
+    "digest": "95372dcc6546d9cf0634dc68b50bd133a39fc61149ca32534703ca44d9f04cea",
+    "verdict": "pass",
+    "resolution": "Rechecked after the timing of the queue after Cancel was corrected.",
+    "evidence": [
+      ".kandev/proof/quota-reset-resume/run3/chromium.log"
+    ],
+    "review": {
+      "desktop/settings": {
+        "capture": ".kandev/proof/quota-reset-resume/run3/quota-reset-resume--quota-reset-resume-option.png",
+        "simplicity": "One switch in the list of profile options. The text says what it does and what it costs.",
+        "visual": "The card matches its neighbors in spacing, type and switch position.",
+        "simplicity_verdict": "pass",
+        "visual_verdict": "pass"
+      },
+      "desktop/waiting": {
+        "capture": ".kandev/proof/quota-reset-resume/run3/quota-reset-resume--quota-reset-resume-waiting.png",
+        "simplicity": "One row states the reason and the time, with one action.",
+        "visual": "The amber row aligns with the composer and does not compete with the error above it.",
+        "simplicity_verdict": "pass",
+        "visual_verdict": "pass"
+      },
+      "desktop/resumed": {
+        "capture": ".kandev/proof/quota-reset-resume/run3/quota-reset-resume--quota-reset-resume-resumed.png",
+        "simplicity": "The notice is gone. The transcript shows one resume message and the answer.",
+        "visual": "The resume message uses the normal message style and stays readable at full width.",
+        "simplicity_verdict": "pass",
+        "visual_verdict": "pass"
+      }
+    },
+    "sha256": {
+      ".kandev/proof/quota-reset-resume/run3/chromium.log": "e74c3aaa8b4f01ad5e440d630e2532f65687344f9b1f7ac99f52daa59c16a409",
+      ".kandev/proof/quota-reset-resume/run3/quota-reset-resume--quota-reset-resume-option.png": "5bbeeb8e62cdee64b123806567c922ab79d1b31b4f27967d626e2b9829cde235",
+      ".kandev/proof/quota-reset-resume/run3/quota-reset-resume--quota-reset-resume-waiting.png": "e17b7a53a2d0322b9b6350315d7ec950348b0040937a6fae5e53fbf47871c8f5",
+      ".kandev/proof/quota-reset-resume/run3/quota-reset-resume--quota-reset-resume-resumed.png": "387d2e1debf6c747033a09b776a722be90e3d8be5677833ff8e68bf3fd82e163"
+    }
+  },
+  {
+    "id": "cancel-journey",
+    "attempt": 1,
+    "observed": "The test did not send its message, because the keyboard shortcut does not submit on a touch layout.",
+    "revision": "8fc299751a70c794de5ce68d84787d4aa2e4d313 (since rewritten) plus the implementation of this package",
+    "digest": "Historical failed run, input snapshot unavailable",
+    "verdict": "fail",
+    "evidence": [
+      ".kandev/proof/quota-reset-resume/mobile-chrome-attempt-1.log"
+    ],
+    "sha256": {
+      ".kandev/proof/quota-reset-resume/mobile-chrome-attempt-1.log": "842aa079e58e1484fa44d286b230533de746cfae96dd1466199fbbbc74aa3814"
+    }
+  },
+  {
+    "id": "cancel-journey",
+    "attempt": 2,
+    "observed": "Cancel removed the notice, and nothing was sent after the resume time. The document had no horizontal overflow.",
+    "revision": "8fc299751a70c794de5ce68d84787d4aa2e4d313 (since rewritten) plus the implementation of this package",
+    "digest": "f7666df74f1a877149df338d72f5b6021fcdc6c8b72b2bd7d64d2f6425ccbe40",
+    "verdict": "pass",
+    "evidence": [
+      ".kandev/proof/quota-reset-resume/mobile-chrome.log"
+    ],
+    "sha256": {
+      ".kandev/proof/quota-reset-resume/mobile-chrome.log": "d7c6bf10a2a13e62e4e1ca905bd6afce4af745faaffc3148e90ebcb928bc8a3a",
+      ".kandev/proof/quota-reset-resume/mobile-quota-reset-resume--quota-reset-resume-mobile-option.png": "3c4545b591ecb8feaee84348269af96def1c906eb5cde615d9d8cce60f5ade25",
+      ".kandev/proof/quota-reset-resume/mobile-quota-reset-resume--quota-reset-resume-mobile.png": "504aad6419e007b736e4b8776fb61b9e66aab400f879c9b3bfb547db66914431"
+    },
+    "review": {
+      "phone/settings": {
+        "capture": ".kandev/proof/quota-reset-resume/mobile-quota-reset-resume--quota-reset-resume-mobile-option.png",
+        "simplicity": "The switch is reachable by scrolling the same form as the other options.",
+        "visual": "The text wraps inside the card and leaves the switch clear.",
+        "simplicity_verdict": "pass",
+        "visual_verdict": "pass"
+      },
+      "phone/waiting": {
+        "capture": ".kandev/proof/quota-reset-resume/mobile-quota-reset-resume--quota-reset-resume-mobile.png",
+        "simplicity": "The time and Cancel are visible without scrolling, just above the composer.",
+        "visual": "The text wraps to two lines and the control keeps its touch height.",
+        "simplicity_verdict": "pass",
+        "visual_verdict": "pass"
+      }
+    },
+    "resolution": "The helper submits with the send button, as other phone tests do."
+  },
+  {
+    "id": "cancel-journey",
+    "attempt": 3,
+    "observed": "Cancel removed the notice, and no resume message was sent after the resume time. The document had no horizontal overflow.",
+    "revision": "295305842679a9280da25607aec5f21f5e894310 plus the structured reset time and this package",
+    "digest": "487caed12640cc5709c128b5564ac7290445c5efabd61904a59e5c027f479cb6",
+    "verdict": "pass",
+    "resolution": "Rechecked after the reset time became a separate change and the requirement for Cancel was reworded.",
+    "evidence": [
+      ".kandev/proof/quota-reset-resume/run2/mobile-chrome.log"
+    ],
+    "review": {
+      "phone/settings": {
+        "capture": ".kandev/proof/quota-reset-resume/run2/mobile-quota-reset-resume--quota-reset-resume-mobile-option.png",
+        "simplicity": "The switch is reachable by scrolling the same form as the other options.",
+        "visual": "The text wraps inside the card and leaves the switch clear.",
+        "simplicity_verdict": "pass",
+        "visual_verdict": "pass"
+      },
+      "phone/waiting": {
+        "capture": ".kandev/proof/quota-reset-resume/run2/mobile-quota-reset-resume--quota-reset-resume-mobile.png",
+        "simplicity": "The time and Cancel are visible without scrolling, just above the composer.",
+        "visual": "The text wraps to two lines and the control keeps its touch height.",
+        "simplicity_verdict": "pass",
+        "visual_verdict": "pass"
+      }
+    },
+    "sha256": {
+      ".kandev/proof/quota-reset-resume/run2/mobile-chrome.log": "2d06d04658a0a178d6810162f0883242f9a223ca5654fe5224ca3f794ea078ad",
+      ".kandev/proof/quota-reset-resume/run2/mobile-quota-reset-resume--quota-reset-resume-mobile-option.png": "3c4545b591ecb8feaee84348269af96def1c906eb5cde615d9d8cce60f5ade25",
+      ".kandev/proof/quota-reset-resume/run2/mobile-quota-reset-resume--quota-reset-resume-mobile.png": "252c215e42bb2006e3d032f67781a5b925006a3e1aba8fec6da2c0eb9a87e823"
+    }
+  },
+  {
+    "id": "cancel-journey",
+    "attempt": 4,
+    "observed": "Cancel removed the notice, and no resume message was sent after the resume time. The document had no horizontal overflow.",
+    "revision": "295305842679a9280da25607aec5f21f5e894310 plus the structured reset time and this package",
+    "digest": "95372dcc6546d9cf0634dc68b50bd133a39fc61149ca32534703ca44d9f04cea",
+    "verdict": "pass",
+    "resolution": "Rechecked after the timing of the queue after Cancel was corrected.",
+    "evidence": [
+      ".kandev/proof/quota-reset-resume/run3/mobile-chrome.log"
+    ],
+    "review": {
+      "phone/settings": {
+        "capture": ".kandev/proof/quota-reset-resume/run3/mobile-quota-reset-resume--quota-reset-resume-mobile-option.png",
+        "simplicity": "The switch is reachable by scrolling the same form as the other options.",
+        "visual": "The text wraps inside the card and leaves the switch clear.",
+        "simplicity_verdict": "pass",
+        "visual_verdict": "pass"
+      },
+      "phone/waiting": {
+        "capture": ".kandev/proof/quota-reset-resume/run3/mobile-quota-reset-resume--quota-reset-resume-mobile.png",
+        "simplicity": "The time and Cancel are visible without scrolling, just above the composer.",
+        "visual": "The text wraps to two lines and the control keeps its touch height.",
+        "simplicity_verdict": "pass",
+        "visual_verdict": "pass"
+      }
+    },
+    "sha256": {
+      ".kandev/proof/quota-reset-resume/run3/mobile-chrome.log": "85b46004c9ae6b1de96b1c17a3bfde3706d6047730d53ed2948f7c0df4d51272",
+      ".kandev/proof/quota-reset-resume/run3/mobile-quota-reset-resume--quota-reset-resume-mobile-option.png": "3c4545b591ecb8feaee84348269af96def1c906eb5cde615d9d8cce60f5ade25",
+      ".kandev/proof/quota-reset-resume/run3/mobile-quota-reset-resume--quota-reset-resume-mobile.png": "3ac19d9bfd961b7598700b6125de6505857e47a2debc9e259a22064c47c68426"
+    }
+  }
+]
+```

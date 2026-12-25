@@ -58,6 +58,7 @@ func (h *Handlers) RegisterHandlers(d *ws.Dispatcher) {
 	d.RegisterFunc(ws.ActionSessionSetPlanMode, h.wsSetPlanMode)
 	d.RegisterFunc(ws.ActionSessionRename, h.wsRenameSession)
 	d.RegisterFunc(ws.ActionSessionRouteAction, h.wsRouteAction)
+	d.RegisterFunc(ws.ActionSessionQuotaResumeCancel, h.wsCancelQuotaResume)
 	d.RegisterFunc(ws.ActionGitHubCheckSessionPR, h.wsCheckSessionPR)
 	d.RegisterFunc(ws.ActionGitLabCheckSessionMR, h.wsCheckSessionMR)
 }

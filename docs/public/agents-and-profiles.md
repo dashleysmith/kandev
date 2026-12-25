@@ -1273,6 +1273,28 @@ the check. If the wait expires or the evidence cannot be verified, delivery
 stays blocked. You can try Resume again after the connection or storage issue
 is resolved.
 
+### Resume after a quota reset
+
+By default, a session that stops at a provider usage limit waits for your next
+message. Enable **Resume after quota reset** on an agent profile to let Kandev
+continue such a session:
+
+- The session waits until about one minute after the reset time that the
+  provider reported. When several sessions are due, they start a few seconds
+  apart. The wait also survives a restart of Kandev.
+- Kandev then sends one short message to the same conversation. It says that the
+  usage limit interrupted the turn, and asks the agent to check what is already
+  done before it repeats anything. Kandev does not send your interrupted prompt
+  again.
+- When the limit is reached again, the session waits only if the provider reports
+  a later reset time. Otherwise it stops and tells you.
+
+The option needs a reset time and a saved conversation. Without them, and for a
+missing sign-in or an account hold, the session stops as before. Office agents,
+automation tasks, dynamic profiles, and CLI Passthrough sessions do not use the
+option. For the notice and the ways to end a wait, see
+[recovery after a failed turn](sessions-and-review.md#manage-session-state).
+
 ### Monitor capability and subscription status
 
 Use the profile refresh control after installing, authenticating, or upgrading an agent. A manual refresh updates both the advertised models, modes, and commands and the visible capability status, so an old failure banner does not remain authoritative after the local CLI recovers.

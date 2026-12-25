@@ -715,6 +715,9 @@ const (
 	// SessionMetaKeyLowDiskResume records the durable, at-most-once automatic
 	// continuation intent for an interactive turn stopped by storage pressure.
 	SessionMetaKeyLowDiskResume = "low_disk_resume"
+	// SessionMetaKeyQuotaResume records the wait for a provider quota reset and
+	// the outcome of its single resume message.
+	SessionMetaKeyQuotaResume = "quota_resume"
 	// SessionMetaKeyRecoveryResolutions stores bounded success records tied to
 	// the exact failure stamp each owned resume resolved.
 	SessionMetaKeyRecoveryResolutions = "recovery_resolutions"

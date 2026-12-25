@@ -349,6 +349,7 @@ func externalCreateProfileRequest(agentID string, request apiv1.CreateAgentProfi
 	}
 	setBool(&result.AutoFallback, request.AutoFallback)
 	setBool(&result.RequireExactModel, request.RequireExactModel)
+	setBool(&result.ResumeAfterQuotaReset, request.ResumeAfterQuotaReset)
 	setBool(&result.AllowIndexing, request.AllowIndexing)
 	setBool(&result.AutoApprove, request.AutoApprove)
 	setBool(&result.CLIPassthrough, request.CliPassthrough)
@@ -376,6 +377,7 @@ func externalUpdateProfileRequest(profileID string, request apiv1.UpdateAgentPro
 	result.FallbackModel = request.FallbackModel
 	result.AutoFallback = request.AutoFallback
 	result.RequireExactModel = request.RequireExactModel
+	result.ResumeAfterQuotaReset = request.ResumeAfterQuotaReset
 	result.Mode = request.Mode
 	result.ConfigOptions = request.ConfigOptions
 	result.AllowIndexing = request.AllowIndexing
@@ -514,7 +516,7 @@ func externalManagedProfile(profile externalprofiles.Profile) apiv1.ManagedAgent
 	result := apiv1.ManagedAgentProfile{
 		Id: profile.ID, AgentId: profile.AgentID, Kind: profile.Kind, Name: profile.Name,
 		Model: profile.Model, AutoFallback: profile.AutoFallback,
-		RequireExactModel: profile.RequireExactModel, Enabled: profile.Enabled,
+		RequireExactModel: profile.RequireExactModel, ResumeAfterQuotaReset: profile.ResumeAfterQuotaReset, Enabled: profile.Enabled,
 	}
 	if profile.Role != "" {
 		role := profile.Role

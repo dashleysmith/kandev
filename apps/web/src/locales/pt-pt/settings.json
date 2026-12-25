@@ -81,6 +81,8 @@
   "requireExactModelInfoLabel": "Explicar o requisito do modelo exato",
   "requireExactModelHelpTitle": "Exigir o modelo exato",
   "requireExactModelHelp": "A sessão falha se o modelo configurado não for anunciado ou não puder ser aplicado. As definições de fallback ficam guardadas, mas inativas.",
+  "resumeAfterQuotaReset": "Retomar após a reposição da quota",
+  "resumeAfterQuotaResetHelper": "Quando um limite de utilização com hora de reposição conhecida para o agente, aguardar e pedir-lhe que continue na mesma conversa cerca de um minuto após a reposição. Isto consome quota na sua ausência, e o agente pode repetir um passo.",
   "autoInstallIfNotFound": "Instalar automaticamente se não for encontrado",
   "autoStart": "Arranque automático",
   "autoStartLanguageServer": "Iniciar automaticamente o servidor de linguagem de {{language}}",

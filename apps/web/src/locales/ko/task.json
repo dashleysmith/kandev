@@ -3855,5 +3855,11 @@
   "recoverySessionAttention": "주의 필요",
   "recoverySessionStatusLabel": "{{session}}: {{status}}",
   "recoveryFactsSession": "선택한 세션: {{session}}",
-  "changesRecoveryPaused": "세션이 다시 연결되는 동안 저장된 변경 사항이 최신 상태가 아닙니다. 복구 후 새로고침됩니다."
+  "changesRecoveryPaused": "세션이 다시 연결되는 동안 저장된 변경 사항이 최신 상태가 아닙니다. 복구 후 새로고침됩니다.",
+  "quotaResumeWaiting": "사용 한도에 도달했습니다. {{time}}에 자동으로 계속합니다.",
+  "quotaResumeCancel": "자동 재개 취소",
+  "quotaResumeCancelFailed": "자동 재개를 취소하지 못했습니다.",
+  "quotaResumeNoNewResetTime": "새 재설정 시간 없이 사용 한도에 다시 도달했습니다. 계속하려면 메시지를 보내세요.",
+  "quotaResumeNotResumed": "사용 한도가 재설정되었지만 Kandev가 세션을 재개하지 못했습니다. 계속하려면 메시지를 보내세요.",
+  "quotaResumeDeliveryUnknown": "에이전트가 재개 메시지를 받았는지 확인하지 못했습니다. 다른 메시지를 보내기 전에 대화를 확인하세요."
 }

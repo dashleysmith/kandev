@@ -1,6 +1,6 @@
 ---
 created: 2026-12-25
-status: in_progress
+status: implemented
 requirements:
   - REQ-PLATFORM-QUOTA-RESUME-001
   - REQ-PLATFORM-QUOTA-RESUME-002
@@ -130,13 +130,17 @@ the real delay of one minute.
 
 ## Work orders
 
-- [ ] [Task 01: Profile option](task-01-profile-option.md)
-- [ ] [Task 02: Wait and resume](task-02-wait-and-resume.md)
-- [ ] [Task 03: Session notice and journey](task-03-session-notice.md)
+- [x] [Task 01: Profile option](task-01-profile-option.md)
+- [x] [Task 02: Wait and resume](task-02-wait-and-resume.md)
+- [x] [Task 03: Session notice and journey](task-03-session-notice.md)
 
 ## Verification results
 
-Pending.
+All three work orders passed their checks. Their results are in
+[Task 01](task-01-profile-option.md#results),
+[Task 02](task-02-wait-and-resume.md#results) and
+[Task 03](task-03-session-notice.md#results). No real provider account was used.
+The backend lint and the PostgreSQL matrix are left to CI.
 
 ## Risks
 

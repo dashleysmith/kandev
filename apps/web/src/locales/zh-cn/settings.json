@@ -85,6 +85,8 @@
   "requireExactModelInfoLabel": "说明精确模型要求",
   "requireExactModelHelpTitle": "要求精确模型",
   "requireExactModelHelp": "如果配置的模型未公布或无法应用，会话将失败。自动和显式回退设置会保留，但不会生效。",
+  "resumeAfterQuotaReset": "配额重置后继续",
+  "resumeAfterQuotaResetHelper": "当智能体因已知重置时间的用量限制而停止时，等待并在重置约一分钟后要求它在同一对话中继续。这会在您离开时消耗配额，并且智能体可能会重复某个步骤。",
   "autoStartLanguageServer": "自动启动 {{language}} 语言服务器",
   "builtIn": "内置",
   "builtInBrowserPanel": "内置浏览器面板",

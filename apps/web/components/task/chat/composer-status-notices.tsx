@@ -15,6 +15,7 @@ import { PlanCommentMigrationNotice } from "@/components/task/plan-comment-migra
 import { ComposerAgentStartHint } from "./composer-agent-start-hint";
 import { DynamicRouteRecovery } from "./dynamic-route-recovery";
 import { SessionDeliveryStorageNotice } from "./session-delivery-storage-notice";
+import { QuotaResumeNotice } from "./quota-resume-notice";
 import { RemoteContinuitySummary } from "./remote-continuity-summary";
 import { summarizeRecoveryView } from "./remote-continuity-view";
 import { summaryForSession } from "@/lib/session-recovery-summary";
@@ -112,6 +113,7 @@ export function ComposerStatusNotices({
       />
       <TaskEnvironmentChatNotice sessionId={panelState.resolvedSessionId} />
       <DynamicRouteRecovery session={panelState.session} />
+      <QuotaResumeNotice session={panelState.session} />
       <ComposerAgentStartHint
         show={showAgentStartHint && !isRestarting}
         needsRecovery={needsRecovery}

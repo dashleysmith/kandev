@@ -14,20 +14,21 @@ import (
 // creation. Value fields retain the existing create defaults; omitted optional
 // fields are left at their domain defaults.
 type ProfileCreateRequest struct {
-	ExecutionGrade    string             `json:"execution_grade,omitempty"`
-	AgentID           string             `json:"agent_id"`
-	Name              string             `json:"name"`
-	Model             string             `json:"model,omitempty"`
-	FallbackModel     string             `json:"fallback_model,omitempty"`
-	AutoFallback      bool               `json:"auto_fallback,omitempty"`
-	RequireExactModel bool               `json:"require_exact_model,omitempty"`
-	Mode              string             `json:"mode,omitempty"`
-	ConfigOptions     map[string]string  `json:"config_options,omitempty"`
-	AllowIndexing     bool               `json:"allow_indexing,omitempty"`
-	AutoApprove       bool               `json:"auto_approve,omitempty"`
-	CLIPassthrough    bool               `json:"cli_passthrough,omitempty"`
-	CLIFlags          []CLIFlagDTO       `json:"cli_flags,omitempty"`
-	EnvVars           []ProfileEnvVarDTO `json:"env_vars,omitempty"`
+	ExecutionGrade        string             `json:"execution_grade,omitempty"`
+	AgentID               string             `json:"agent_id"`
+	Name                  string             `json:"name"`
+	Model                 string             `json:"model,omitempty"`
+	FallbackModel         string             `json:"fallback_model,omitempty"`
+	AutoFallback          bool               `json:"auto_fallback,omitempty"`
+	RequireExactModel     bool               `json:"require_exact_model,omitempty"`
+	ResumeAfterQuotaReset bool               `json:"resume_after_quota_reset,omitempty"`
+	Mode                  string             `json:"mode,omitempty"`
+	ConfigOptions         map[string]string  `json:"config_options,omitempty"`
+	AllowIndexing         bool               `json:"allow_indexing,omitempty"`
+	AutoApprove           bool               `json:"auto_approve,omitempty"`
+	CLIPassthrough        bool               `json:"cli_passthrough,omitempty"`
+	CLIFlags              []CLIFlagDTO       `json:"cli_flags,omitempty"`
+	EnvVars               []ProfileEnvVarDTO `json:"env_vars,omitempty"`
 	// DevinSandboxInherited marks an explicit "Use CLI settings" choice on a
 	// new Devin profile. It is request-only and never persisted.
 	DevinSandboxInherited           bool                    `json:"devin_sandbox_inherited,omitempty"`
@@ -56,6 +57,7 @@ type ProfileUpdateRequest struct {
 	FallbackModel                 *string             `json:"fallback_model,omitempty"`
 	AutoFallback                  *bool               `json:"auto_fallback,omitempty"`
 	RequireExactModel             *bool               `json:"require_exact_model,omitempty"`
+	ResumeAfterQuotaReset         *bool               `json:"resume_after_quota_reset,omitempty"`
 	Mode                          *string             `json:"mode,omitempty"`
 	ConfigOptions                 *map[string]string  `json:"config_options,omitempty"`
 	AllowIndexing                 *bool               `json:"allow_indexing,omitempty"`
@@ -206,6 +208,7 @@ func ProfileContractFields() []ProfileContractField {
 		{Path: "fallback_model", JSONType: "string", Support: "read_write", Description: "Optional fallback model."},
 		{Path: "auto_fallback", JSONType: "boolean", Support: "read_write", Description: "Enable automatic fallback behavior."},
 		{Path: "require_exact_model", JSONType: "boolean", Support: "read_write", Description: "Require the configured model to be advertised and applied."},
+		{Path: "resume_after_quota_reset", JSONType: "boolean", Support: "read_write", Description: "Wait for a reported quota reset, then ask the agent to continue in the same conversation."},
 		{Path: "mode", JSONType: "string", Support: "read_write", Description: "Agent operating mode."},
 		{Path: "config_options", JSONType: "object", Support: "read_write", Description: "Typed provider configuration options.", Replacement: true},
 		{Path: "allow_indexing", JSONType: "boolean", Support: "compatibility", Description: "Legacy indexing permission field."},

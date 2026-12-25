@@ -193,6 +193,7 @@ describe("ProfileFormFields command prefix visibility", () => {
     renderForm(formData({ cli_passthrough: true, command_prefix: "greywall --" }));
 
     expect(screen.queryByTestId("command-prefix-input")).toBeNull();
+    expect(screen.queryByTestId("quota-resume-field")).toBeNull();
   });
 });
 

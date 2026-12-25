@@ -86,6 +86,8 @@
   "requireExactModelInfoLabel": "Expliquer l'exigence de modèle exact",
   "requireExactModelHelpTitle": "Exiger un modèle exact",
   "requireExactModelHelp": "La session échoue si le modèle configuré n'est pas annoncé ou ne peut pas être appliqué. Les paramètres de repli automatique et explicite restent enregistrés mais sont inactifs.",
+  "resumeAfterQuotaReset": "Reprendre après la réinitialisation du quota",
+  "resumeAfterQuotaResetHelper": "Lorsqu'une limite d'utilisation dont l'heure de réinitialisation est connue arrête l'agent, attendre puis lui demander de continuer dans la même conversation environ une minute après la réinitialisation. Cela consomme du quota en votre absence, et l'agent peut répéter une étape.",
   "autoStartLanguageServer": "Démarrer automatiquement le serveur de langage {{language}}",
   "builtIn": "Intégré",
   "builtInBrowserPanel": "Panneau navigateur intégré",

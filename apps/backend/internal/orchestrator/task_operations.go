@@ -6134,6 +6134,11 @@ func (s *Service) StopTask(ctx context.Context, taskID string, reason string, fo
 	if s.repo != nil {
 		stoppedSessions, _ = s.repo.ListActiveTaskSessionsByTaskID(ctx, taskID)
 	}
+	for _, session := range stoppedSessions {
+		if session != nil {
+			s.endPendingQuotaResume(ctx, session.ID)
+		}
+	}
 	if err := s.executor.StopByTaskID(ctx, taskID, reason, force); err != nil {
 		if !errors.Is(err, executor.ErrOrphanRecoveryIncomplete) {
 			return err
@@ -6446,6 +6451,7 @@ func (s *Service) StopSession(ctx context.Context, sessionID string, reason stri
 	// A direct session stop is a true retry-ending transition. Retire the
 	// in-memory loop and its durable notice before stopping the execution.
 	s.resetTransientRetryWithContext(ctx, sessionID, true)
+	s.endPendingQuotaResume(ctx, sessionID)
 
 	s.logger.Info("stopping session execution",
 		zap.String("session_id", sessionID),
@@ -6476,6 +6482,7 @@ func (s *Service) StopSession(ctx context.Context, sessionID string, reason stri
 // rows have been removed, and it waits for the executor process to exit before
 // returning to the destructive worktree cleanup path.
 func (s *Service) StopSessionSynchronously(ctx context.Context, sessionID string, reason string, force bool) error {
+	s.endPendingQuotaResume(ctx, sessionID)
 	if s.lspLeases != nil {
 		s.lspLeases.StopLSPLeasesForSession(sessionID)
 	}
@@ -7876,7 +7883,9 @@ func (s *Service) clearLowDiskResumeAfterPromptAcceptance(
 ) {
 	if userInitiated {
 		s.clearLowDiskResumeAfterUserAction(ctx, sessionID)
+		return
 	}
+	s.endSettledQuotaResume(ctx, sessionID)
 }
 
 // promptTask is PromptTask's implementation. Its options carry queued-dispatch
@@ -11440,7 +11449,7 @@ func (s *Service) drainQueuedMessageForPromptableSessionForIdentity(
 	defer release()
 	lock.Lock()
 	defer lock.Unlock()
-	if s.isCancelInFlight(identity.SessionID) {
+	if s.isCancelInFlight(identity.SessionID) || s.quotaResumeHoldsQueue(ctx, identity.SessionID) {
 		return false, nil
 	}
 	session, err := s.repo.GetTaskSession(ctx, identity.SessionID)

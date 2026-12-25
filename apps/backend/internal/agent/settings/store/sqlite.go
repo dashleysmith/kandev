@@ -369,6 +369,9 @@ func (r *sqliteRepository) initSchema() error {
 		return err
 	}
 	_ = r.migrate.Apply("agent_profiles.require_exact_model", `ALTER TABLE agent_profiles ADD COLUMN require_exact_model INTEGER NOT NULL DEFAULT 0`)
+	if err := r.migrate.Apply("agent_profiles.resume_after_quota_reset", `ALTER TABLE agent_profiles ADD COLUMN resume_after_quota_reset INTEGER NOT NULL DEFAULT 0`); err != nil {
+		return err
+	}
 	_ = r.migrate.Apply("agent_profiles.cursor_mcp_auth_enabled", `ALTER TABLE agent_profiles ADD COLUMN cursor_mcp_auth_enabled INTEGER NOT NULL DEFAULT 1`)
 	_ = r.migrate.Apply("agent_profiles.cursor_plugins_mcp_enabled", `ALTER TABLE agent_profiles ADD COLUMN cursor_plugins_mcp_enabled INTEGER NOT NULL DEFAULT 1`)
 	_ = r.migrate.Apply("agent_profiles.mcp_selection_mode", `ALTER TABLE agent_profiles ADD COLUMN mcp_selection_mode TEXT NOT NULL DEFAULT 'inherit'`)
@@ -581,7 +584,7 @@ func (r *sqliteRepository) recreateAgentProfilesWithoutModelCheck() error {
 		dstCols += ", sort_order"
 	}
 
-	for _, column := range []string{"provider_kind", "provider_base_url", "provider_api_key_secret_id", "provider_api_key_workspace_slot_id"} {
+	for _, column := range []string{"provider_kind", "provider_base_url", "provider_api_key_secret_id", "provider_api_key_workspace_slot_id", "resume_after_quota_reset"} {
 		if columnExists(tx, "agent_profiles", column) {
 			srcCols += ", " + column
 			dstCols += ", " + column
@@ -611,6 +614,7 @@ func (r *sqliteRepository) recreateAgentProfilesWithoutModelCheck() error {
 		fallback_model TEXT NOT NULL DEFAULT '',
 		auto_fallback INTEGER NOT NULL DEFAULT 0,
 		require_exact_model INTEGER NOT NULL DEFAULT 0,
+		resume_after_quota_reset INTEGER NOT NULL DEFAULT 0,
 		cursor_mcp_auth_enabled INTEGER NOT NULL DEFAULT 1,
 		cursor_plugins_mcp_enabled INTEGER NOT NULL DEFAULT 1,
 		mcp_selection_mode TEXT NOT NULL DEFAULT 'inherit',
@@ -1349,7 +1353,7 @@ func (r *sqliteRepository) insertAgentProfile(ctx context.Context, execer profil
 			consecutive_failures, failure_threshold,
 			executor_preference, budget_monthly_cents, settings, permissions,
 			command_prefix, fallback_model, auto_fallback,
-			provider_kind, provider_base_url, provider_api_key_secret_id, provider_api_key_workspace_slot_id, require_exact_model,
+			provider_kind, provider_base_url, provider_api_key_secret_id, provider_api_key_workspace_slot_id, require_exact_model, resume_after_quota_reset,
 			cursor_mcp_auth_enabled, cursor_plugins_mcp_enabled,
 			mcp_selection_mode, mcp_selected_servers,
 			copilot_selected_plugins,
@@ -1368,7 +1372,7 @@ func (r *sqliteRepository) insertAgentProfile(ctx context.Context, execer profil
 			?, ?, ?, ?, ?,
 			?, ?,
 			?, ?,
-			?, ?, ?
+			?, ?, ?, ?
 		)
 	`),
 		profile.ID, profile.AgentID, profile.Name, profile.AgentDisplayName, profile.Model,
@@ -1387,6 +1391,7 @@ func (r *sqliteRepository) insertAgentProfile(ctx context.Context, execer profil
 		dialect.BoolToInt(profile.AutoFallback),
 		profile.ProviderKind, profile.ProviderBaseURL, profile.ProviderAPIKeySecretID, profile.ProviderAPIKeyWorkspaceSlotID,
 		dialect.BoolToInt(profile.RequireExactModel),
+		dialect.BoolToInt(profile.ResumeAfterQuotaReset),
 		dialect.BoolToInt(profile.CursorMCPAuthEnabled),
 		dialect.BoolToInt(profile.CursorPluginsMCPEnabled),
 		normalizeMCPSelectionMode(profile.MCPSelectionMode),
@@ -1724,6 +1729,7 @@ func (r *sqliteRepository) updateAgentProfile(
 		dialect.BoolToInt(profile.AutoFallback),
 		profile.ProviderKind, profile.ProviderBaseURL, profile.ProviderAPIKeySecretID, profile.ProviderAPIKeyWorkspaceSlotID,
 		dialect.BoolToInt(profile.RequireExactModel),
+		dialect.BoolToInt(profile.ResumeAfterQuotaReset),
 		dialect.BoolToInt(profile.CursorMCPAuthEnabled),
 		dialect.BoolToInt(profile.CursorPluginsMCPEnabled),
 		normalizeMCPSelectionMode(profile.MCPSelectionMode),
@@ -1780,7 +1786,7 @@ const updateAgentProfileQuery = `
 			executor_preference = ?,
 			budget_monthly_cents = ?, settings = ?, permissions = ?,
 			command_prefix = ?, fallback_model = ?, auto_fallback = ?,
-			provider_kind = ?, provider_base_url = ?, provider_api_key_secret_id = ?, provider_api_key_workspace_slot_id = ?, require_exact_model = ?,
+			provider_kind = ?, provider_base_url = ?, provider_api_key_secret_id = ?, provider_api_key_workspace_slot_id = ?, require_exact_model = ?, resume_after_quota_reset = ?,
 			cursor_mcp_auth_enabled = ?, cursor_plugins_mcp_enabled = ?,
 			mcp_selection_mode = ?, mcp_selected_servers = ?,
 			copilot_selected_plugins = CASE WHEN ? = 1 THEN ? ELSE copilot_selected_plugins END,
@@ -1906,7 +1912,7 @@ const agentProfileSelectColumns = `
 		COALESCE(command_prefix, ''),
 		COALESCE(fallback_model, ''), COALESCE(auto_fallback, 0),
 		COALESCE(provider_kind, ''), COALESCE(provider_base_url, ''),
-		COALESCE(provider_api_key_secret_id, ''), COALESCE(provider_api_key_workspace_slot_id, ''), COALESCE(require_exact_model, 0),
+		COALESCE(provider_api_key_secret_id, ''), COALESCE(provider_api_key_workspace_slot_id, ''), COALESCE(require_exact_model, 0), COALESCE(resume_after_quota_reset, 0),
 		COALESCE(cursor_mcp_auth_enabled, 1),
 		COALESCE(cursor_plugins_mcp_enabled, 1),
 		COALESCE(mcp_selection_mode, 'inherit'),
@@ -2094,6 +2100,7 @@ func scanAgentProfile(scanner interface {
 	var failureThreshold int
 	var autoFallback int
 	var requireExactModel int
+	var resumeAfterQuotaReset int
 	var cursorMCPAuthEnabled int
 	var cursorPluginsMCPEnabled int
 	var mcpSelectedServersJSON string
@@ -2145,6 +2152,7 @@ func scanAgentProfile(scanner interface {
 		&profile.ProviderAPIKeySecretID,
 		&profile.ProviderAPIKeyWorkspaceSlotID,
 		&requireExactModel,
+		&resumeAfterQuotaReset,
 		&cursorMCPAuthEnabled,
 		&cursorPluginsMCPEnabled,
 		&profile.MCPSelectionMode,
@@ -2169,6 +2177,7 @@ func scanAgentProfile(scanner interface {
 	profile.SkipIdleRuns = skipIdleRuns == 1
 	profile.AutoFallback = autoFallback == 1
 	profile.RequireExactModel = requireExactModel == 1
+	profile.ResumeAfterQuotaReset = resumeAfterQuotaReset == 1
 	profile.CursorMCPAuthEnabled = cursorMCPAuthEnabled == 1
 	profile.CursorPluginsMCPEnabled = cursorPluginsMCPEnabled == 1
 	profile.MCPSelectionMode = normalizeMCPSelectionMode(profile.MCPSelectionMode)

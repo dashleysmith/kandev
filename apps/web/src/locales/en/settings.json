@@ -85,6 +85,8 @@
   "requireExactModelInfoLabel": "Explain exact model requirement",
   "requireExactModelHelpTitle": "Require exact model",
   "requireExactModelHelp": "The session fails if the configured model is not advertised or cannot be applied. Automatic and explicit fallback settings stay saved but are inactive.",
+  "resumeAfterQuotaReset": "Resume after quota reset",
+  "resumeAfterQuotaResetHelper": "When a usage limit with a known reset time stops the agent, wait and ask it to continue in the same conversation about one minute after the reset. This uses quota while you are away, and the agent can repeat a step.",
   "autoStartLanguageServer": "Auto-start {{language}} language server",
   "builtIn": "Built-in",
   "builtInBrowserPanel": "Built-in browser panel",

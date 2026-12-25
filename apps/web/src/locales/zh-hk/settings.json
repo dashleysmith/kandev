@@ -85,6 +85,8 @@
   "requireExactModelInfoLabel": "說明精確模型要求",
   "requireExactModelHelpTitle": "要求精確模型",
   "requireExactModelHelp": "如果設定的模型未公佈或無法應用，工作階段將失敗。自動和明確指定的後備設定會保留，但不會生效。",
+  "resumeAfterQuotaReset": "配額重置後繼續",
+  "resumeAfterQuotaResetHelper": "當代理程式因已知重置時間的用量限制而停止時，等待並在重置約一分鐘後要求它在同一對話中繼續。這會在您離開時消耗配額，並且代理程式可能會重複某個步驟。",
   "autoStartLanguageServer": "自動啓動 {{language}} 語言伺服器",
   "builtIn": "內置",
   "builtInBrowserPanel": "內置瀏覽器面板",

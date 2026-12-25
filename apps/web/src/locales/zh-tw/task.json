@@ -3855,5 +3855,11 @@
   "recoverySessionAttention": "需要處理",
   "recoverySessionStatusLabel": "{{session}}：{{status}}",
   "recoveryFactsSession": "所選工作階段：{{session}}",
-  "changesRecoveryPaused": "工作階段重新連線期間，已儲存的更改可能不是最新。恢復後會重新整理一次。"
+  "changesRecoveryPaused": "工作階段重新連線期間，已儲存的更改可能不是最新。恢復後會重新整理一次。",
+  "quotaResumeWaiting": "已達到用量限制。將於 {{time}} 自動繼續。",
+  "quotaResumeCancel": "取消自動繼續",
+  "quotaResumeCancelFailed": "無法取消自動繼續。",
+  "quotaResumeNoNewResetTime": "再次達到用量限制，且沒有新的重置時間。傳送訊息以繼續。",
+  "quotaResumeNotResumed": "用量限制已重置，但 Kandev 無法繼續該工作階段。傳送訊息以繼續。",
+  "quotaResumeDeliveryUnknown": "Kandev 無法確認代理程式是否收到繼續訊息。請先檢視對話，再傳送其他訊息。"
 }

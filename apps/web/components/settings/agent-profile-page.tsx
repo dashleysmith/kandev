@@ -83,6 +83,7 @@ function toProfileFormData(
     fallback_model: profile.fallbackModel ?? "",
     auto_fallback: profile.autoFallback ?? false,
     require_exact_model: profile.requireExactModel ?? false,
+    resume_after_quota_reset: profile.resumeAfterQuotaReset === true,
     mode: profile.mode ?? "",
     config_options: profile.configOptions ?? {},
     auto_approve: pv.auto_approve,

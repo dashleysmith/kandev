@@ -3855,5 +3855,11 @@
   "recoverySessionAttention": "対応が必要",
   "recoverySessionStatusLabel": "{{session}}: {{status}}",
   "recoveryFactsSession": "選択中のセッション: {{session}}",
-  "changesRecoveryPaused": "セッションの再接続中は、保存された変更が最新ではありません。復元後に更新されます。"
+  "changesRecoveryPaused": "セッションの再接続中は、保存された変更が最新ではありません。復元後に更新されます。",
+  "quotaResumeWaiting": "使用量の上限に達しました。{{time}} に自動的に再開します。",
+  "quotaResumeCancel": "自動再開をキャンセル",
+  "quotaResumeCancelFailed": "自動再開をキャンセルできませんでした。",
+  "quotaResumeNoNewResetTime": "再び使用量の上限に達しましたが、新しいリセット時刻がありません。続行するにはメッセージを送信してください。",
+  "quotaResumeNotResumed": "使用量の上限はリセットされましたが、Kandev はセッションを再開できませんでした。続行するにはメッセージを送信してください。",
+  "quotaResumeDeliveryUnknown": "エージェントが再開メッセージを受信したか確認できませんでした。別のメッセージを送信する前に会話を確認してください。"
 }

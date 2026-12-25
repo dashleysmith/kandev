@@ -35,6 +35,7 @@ const profilePatchFieldMap: Array<[keyof ProfileFormData, keyof AgentProfile]> =
   ["fallback_model", "fallbackModel"],
   ["auto_fallback", "autoFallback"],
   ["require_exact_model", "requireExactModel"],
+  ["resume_after_quota_reset", "resumeAfterQuotaReset"],
   ["mode", "mode"],
   ["config_options", "configOptions"],
   ["allow_indexing", "allowIndexing"],
