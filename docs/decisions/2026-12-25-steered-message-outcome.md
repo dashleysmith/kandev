@@ -34,6 +34,11 @@ more about its fate.
   nothing reached the agent, so the message goes once as an ordinary prompt or
   waits in the queue. After an unknown outcome the person is told and nothing is
   sent again.
+- **A restart never sends again by itself.** If Kandev stops after it sent a queued
+  message and before the send is acknowledged, it does not know the outcome and
+  does not send the message again. The message can reach the agent twice only when
+  a person then starts the session recovery, which puts it back into the queue as
+  it does with any queued message.
 - **The existing switch covers it.** `features.claudeMidTurnSteering` keeps its key,
   its default (off) and its meaning: send while the turn runs. Its description now
   names every agent that offers a way in, because eligibility was already

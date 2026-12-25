@@ -313,6 +313,10 @@ func (s *Service) pendingMoveQueueReady(
 		return true
 	}
 	pending, err := s.messageQueue.HasPendingDispatchForSession(ctx, sessionID)
+	if err == nil && pending && s.isSteerInFlight(sessionID) {
+		// The steer settles its own claim and then applies the move.
+		return false
+	}
 	if err == nil && pending {
 		err = s.settleQueuedDeliveryPredecessor(ctx, taskID, sessionID, effect)
 		if err == nil {

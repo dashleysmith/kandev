@@ -124,7 +124,7 @@ func (s *Service) steerTask(
 	if err != nil || session == nil {
 		return nil, ErrSteerNotEligible
 	}
-	if !s.SteerEligible(sessionID, session.State) ||
+	if !s.SteerEligible(sessionID, session.State) || s.turnIsBeingStopped(session) ||
 		s.sessionHasLivePendingPermission(ctx, sessionID) {
 		return nil, ErrSteerNotEligible
 	}
@@ -195,6 +195,8 @@ func (s *Service) dispatchSteer(
 ) (*PromptResult, error) {
 	// We now own the single in-flight slot. The queue admission lock is released
 	// before the blocking dispatch; clear the slot when the dispatch completes.
+	// context.WithoutCancel: a WS request timeout must not abort the steer, same
+	// as the ordinary prompt path.
 	promptCtx := context.WithoutCancel(ctx)
 	var dispatchErr error
 	defer func() {
@@ -207,18 +209,30 @@ func (s *Service) dispatchSteer(
 		}
 	}()
 
+	var result *PromptResult
+	result, dispatchErr = s.sendSteer(promptCtx, taskID, sessionID, prompt, planMode, attachments, session)
+	return result, dispatchErr
+}
+
+// sendSteer sends one prompt into the running turn. The caller owns the
+// session's in-flight slot. ErrSteerNotEligible means that nothing was sent.
+func (s *Service) sendSteer(
+	ctx context.Context,
+	taskID, sessionID, prompt string,
+	planMode bool,
+	attachments []v1.MessageAttachment,
+	session *models.TaskSession,
+) (*PromptResult, error) {
 	effectivePrompt := s.effectivePromptForSession(sessionID, prompt, planMode, session)
 	s.logger.Info("dispatching mid-turn steer",
 		zap.String("task_id", taskID),
 		zap.String("session_id", sessionID))
 
-	// context.WithoutCancel: a WS request timeout must not abort the steer, same
-	// as the ordinary prompt path.
 	// dispatchOnly=true: a steer is dispatch-and-continue. The predecessor turn
 	// owns foreground completion, so this call must not wait for a turn to end,
 	// and must not take the foreground claim.
 	result, dispatchErr := s.executor.SteerWithDispatchCallback(
-		promptCtx, taskID, sessionID, effectivePrompt, attachments, true, func() {}, session,
+		ctx, taskID, sessionID, effectivePrompt, attachments, true, func() {}, session,
 	)
 	if dispatchErr != nil {
 		if errors.Is(dispatchErr, executor.ErrSteerNotDispatched) {
@@ -239,6 +253,12 @@ func (s *Service) dispatchSteer(
 	}, nil
 }
 
+// turnIsBeingStopped reports a turn that a cancellation is ending. The agent
+// would run a message steered into it as new work after the Stop.
+func (s *Service) turnIsBeingStopped(session *models.TaskSession) bool {
+	return s.isCancelInFlight(session.ID) || sessionHasWakeupHold(session)
+}
+
 // Queued reports that a steer joined the message queue instead of being sent.
 func (r *PromptResult) Queued() bool {
 	return r != nil && r.StopReason == steerQueuedStopReason
@@ -249,20 +269,10 @@ func (r *PromptResult) Queued() bool {
 // message of another session.
 func (s *Service) handleSteerOutcomeEvent(ctx context.Context, sessionID string, data any) {
 	messageID, outcome, ok := streams.SteerOutcomeFromData(data)
-	if !ok || sessionID == "" || s.messageCreator == nil {
+	if !ok || sessionID == "" {
 		return
 	}
-	found, err := s.messageCreator.SetUserMessageSteerStatus(
-		ctx, messageID, sessionID, steerStatusForOutcome(outcome),
-	)
-	if err != nil || !found {
-		s.logger.Warn("could not record the outcome of a steered message",
-			zap.String("session_id", sessionID),
-			zap.String("message_id", messageID),
-			zap.String("outcome", string(outcome)),
-			zap.Bool("message_found", found),
-			zap.Error(err))
-	}
+	s.recordSteerStatus(ctx, sessionID, messageID, steerStatusForOutcome(outcome))
 }
 
 func steerStatusForOutcome(outcome streams.SteerOutcome) models.MessageSteerStatus {

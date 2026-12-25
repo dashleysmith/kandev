@@ -75,6 +75,7 @@ Delivery behaviour depends on the target session's state at the moment of the ca
 |---|---|---|
 | Running or starting | Message is queued; delivered when the current turn ends | `"queued"` |
 | Running or starting, direct parent uses `delivery_mode="interrupt"` | Kandev queues the message, then tries to interrupt the current turn and deliver it immediately | `"sent"` if interrupted and delivered immediately; otherwise `"queued"` |
+| Running, any sender uses `delivery_mode="steer"` | Kandev sends the message to the agent without stopping the turn, or queues it if that is not possible now | `"sent"` or `"queued"` |
 | Waiting on a live clarification, default or queued delivery | Message waits behind the question and is delivered after its turn finishes or the question detaches | `"queued"` |
 | Idle with no live clarification (waiting for input, or turn just finished) | Message starts a new turn immediately | `"sent"` |
 | Waiting for input while restart recovery is still reconciling the runtime | Message is accepted into the session queue; delivered after recovery resolves under the normal queue policy | `"queued"` |
@@ -96,6 +97,29 @@ If the interrupt cannot dispatch immediately, the message stays safely queued fo
 normal turn-completion drain. This mode is intentionally restricted to the target task's
 direct parent; any other sender that requests `interrupt` receives a hard error instead
 of being silently downgraded to `queued`.
+
+### Reach an agent without stopping it
+
+Use `delivery_mode="steer"` when a message should reach a working agent before its turn ends,
+but its work should continue. Any sender that can queue a message can use this mode.
+
+The message goes to the agent at once only when all of these conditions are true:
+
+- **Claude mid-turn steering** is on in the feature toggles. It is off by default and applies to
+  every agent that offers a way into a running turn, not only Claude.
+- The connected agent offers such a way.
+- No older message waits in the queue.
+- The turn does not wait for a permission or an answer.
+
+Otherwise the message waits in the queue and the call returns `queued`.
+
+`sent` means that Kandev sent the message to the agent during the turn. The agent decides when it
+takes the message in. The chat of the receiving task shows **Taken in during the turn** or **Taken
+in after the turn** when the agent reports it.
+
+If the connection fails while the message is on its way, the call returns an error that says that
+delivery is unconfirmed. Do not send the message again, because the agent may already have it. Read
+the conversation of the target task first.
 
 ## Receiving and replying
 

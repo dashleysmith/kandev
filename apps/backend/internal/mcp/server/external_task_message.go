@@ -21,7 +21,7 @@ func (s *Server) registerExternalTaskMessageTools() {
 
 The caller must supply the exact task, session, and session_incarnation_id returned by list_task_sessions_kandev. client_message_id is the caller's UUID idempotency key: retrying the same arguments returns the original admission and never creates a second queue entry or prompt. Changing content, delivery_mode, or expected_turn_id under the same client_message_id returns CONFLICT.
 
-delivery_mode "queued" (the default) admits the message to the session's user queue; an idle promptable session with an empty queue may dispatch it immediately. delivery_mode "interrupt" requires expected_turn_id and attempts to replace that observed turn with this exact follow-up, but still accepts the message first. Poll get_task_conversation_kandev with its after cursor for delivery and the reply. Use get_task_message_status_kandev after a timeout or lost response.`),
+delivery_mode "queued" (the default) admits the message to the session's user queue; an idle promptable session with an empty queue may dispatch it immediately. delivery_mode "interrupt" requires expected_turn_id and attempts to replace that observed turn with this exact follow-up, but still accepts the message first. delivery_mode "steer" also accepts the message first, then sends it to the agent while its turn runs, without stopping the turn; where the agent, the turn or older queued messages do not allow that, it stays queued. The result's steer_status is "sent", "uncertain" (it may have arrived; never send it again) or "not_delivered". Poll get_task_conversation_kandev with its after cursor for delivery and the reply. Use get_task_message_status_kandev after a timeout or lost response.`),
 			mcp.WithReadOnlyHintAnnotation(false),
 			mcp.WithDestructiveHintAnnotation(true),
 			mcp.WithIdempotentHintAnnotation(true),
@@ -31,8 +31,8 @@ delivery_mode "queued" (the default) admits the message to the session's user qu
 			mcp.WithString("session_incarnation_id", mcp.Required(), mcp.Description("The session_incarnation_id returned by list_task_sessions_kandev for this session.")),
 			mcp.WithString("content", mcp.Required(), mcp.Description("Plain-text follow-up message.")),
 			mcp.WithString("client_message_id", mcp.Required(), mcp.Description("Caller-generated UUID idempotency key, scoped to this user and session incarnation.")),
-			mcp.WithString("delivery_mode", mcp.Enum("queued", "interrupt"), mcp.Description("queued (default) admits to the session queue; interrupt also attempts to replace expected_turn_id.")),
-			mcp.WithString("expected_turn_id", mcp.Description("Active turn ID observed from get_task_conversation_kandev include_active_turn. Required for interrupt and rejected for queued.")),
+			mcp.WithString("delivery_mode", mcp.Enum("queued", "steer", "interrupt"), mcp.Description("queued (default) admits to the session queue; steer also tries to reach the running turn; interrupt also attempts to replace expected_turn_id.")),
+			mcp.WithString("expected_turn_id", mcp.Description("Active turn ID observed from get_task_conversation_kandev include_active_turn. Required for interrupt and rejected otherwise.")),
 		),
 		s.wrapSensitiveHandler("send_task_message_kandev", s.externalSendTaskMessageHandler()),
 	)

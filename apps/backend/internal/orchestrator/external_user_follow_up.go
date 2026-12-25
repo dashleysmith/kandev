@@ -20,6 +20,9 @@ const (
 	// normal FIFO delivery, then offers that exact entry to the replacement
 	// dispatch path for the caller's observed turn.
 	ExternalFollowUpDeliveryInterrupt = "interrupt"
+	// ExternalFollowUpDeliverySteer offers the accepted message to the running
+	// turn without ending it, and otherwise leaves it to normal FIFO delivery.
+	ExternalFollowUpDeliverySteer = "steer"
 
 	// ExternalFollowUpMetadataDeliveryMode and ExternalFollowUpMetadataClientMessageID
 	// participate in the queue admission fingerprint, so changing either on a
@@ -65,6 +68,9 @@ type ExternalUserFollowUpResult struct {
 	Replayed          bool   `json:"replayed"`
 	DispatchRequested bool   `json:"dispatch_requested"`
 	Deferred          bool   `json:"deferred"`
+	// SteerStatus is set when the message went to the running turn: "sent",
+	// "uncertain" or "not_delivered". None of them is sent again.
+	SteerStatus models.MessageSteerStatus `json:"steer_status,omitempty"`
 }
 
 // ExternalFollowUpStatus is the read-only receipt projection for status
@@ -88,7 +94,7 @@ func (r ExternalUserFollowUpRequest) validate() error {
 		return errors.New("content is required")
 	}
 	switch r.DeliveryMode {
-	case ExternalFollowUpDeliveryQueued:
+	case ExternalFollowUpDeliveryQueued, ExternalFollowUpDeliverySteer:
 		if r.ExpectedTurnID != "" {
 			return errors.New("expected_turn_id applies only to interrupt delivery")
 		}
@@ -97,7 +103,8 @@ func (r ExternalUserFollowUpRequest) validate() error {
 			return errors.New("expected_turn_id is required for interrupt delivery")
 		}
 	default:
-		return fmt.Errorf("delivery_mode must be %q or %q", ExternalFollowUpDeliveryQueued, ExternalFollowUpDeliveryInterrupt)
+		return fmt.Errorf("delivery_mode must be %q, %q or %q",
+			ExternalFollowUpDeliveryQueued, ExternalFollowUpDeliveryInterrupt, ExternalFollowUpDeliverySteer)
 	}
 	return nil
 }
@@ -128,16 +135,7 @@ func (s *Service) SendExternalUserFollowUp(
 	if !externalFollowUpAcceptsFreshSend(session.State) {
 		return nil, fmt.Errorf("%w: session is in %s state", ErrExternalFollowUpSessionState, session.State)
 	}
-	var admitted *messagequeue.QueuedMessage
-	var replayed bool
-	err = s.WithUserQueueAdmission(ctx, req.Identity.SessionID, func() (bool, error) {
-		var admissionErr error
-		admitted, replayed, admissionErr = s.messageQueue.QueueMessageWithMetadataForSessionWithClientQueueIDInStates(
-			messagequeue.WithResumeStopID(ctx, stopID), req.Identity, req.QueueID, req.Content, "", req.UserID, false, nil, metadata, nil,
-			externalFollowUpAllowedStates(),
-		)
-		return admitted != nil && !replayed, admissionErr
-	})
+	admitted, replayed, claim, err := s.admitExternalFollowUp(messagequeue.WithResumeStopID(ctx, stopID), req, metadata)
 	if err != nil {
 		if errors.Is(err, messagequeue.ErrSessionStateNotAdmissible) {
 			return nil, fmt.Errorf("%w: session ended during admission", ErrExternalFollowUpSessionState)
@@ -148,12 +146,45 @@ func (s *Service) SendExternalUserFollowUp(
 	if replayed {
 		return result, nil
 	}
+	if req.DeliveryMode == ExternalFollowUpDeliverySteer {
+		result.SteerStatus = s.steerAdmittedEntry(ctx, req.Identity, admitted, claim).Status
+		result.DispatchRequested, result.Deferred = result.SteerStatus != "", result.SteerStatus == ""
+		return result, nil
+	}
 	s.publishQueueStatusEventForIdentity(ctx, req.Identity)
 	result.DispatchRequested, result.Deferred = s.offerExternalFollowUp(ctx, req, admitted)
 	if !result.DispatchRequested {
 		s.CheckQueueAdmissionReadiness(ctx, req.Identity)
 	}
 	return result, nil
+}
+
+// admitExternalFollowUp accepts the message into the queue exactly once. The
+// claim is set when a steer may go to the running turn now. The context carries
+// the Stop that the message may end.
+func (s *Service) admitExternalFollowUp(
+	ctx context.Context,
+	req ExternalUserFollowUpRequest,
+	metadata map[string]interface{},
+) (admitted *messagequeue.QueuedMessage, replayed bool, claim *steerClaim, err error) {
+	admit := func(admitCtx context.Context) (*messagequeue.QueuedMessage, bool, error) {
+		var admitErr error
+		admitted, replayed, admitErr = s.messageQueue.QueueMessageWithMetadataForSessionWithClientQueueIDInStates(
+			admitCtx, req.Identity, req.QueueID, req.Content, "", req.UserID, false, nil, metadata, nil,
+			externalFollowUpAllowedStates(),
+		)
+		return admitted, admitted != nil && !replayed, admitErr
+	}
+	err = s.WithUserQueueAdmission(ctx, req.Identity.SessionID, func() (bool, error) {
+		if req.DeliveryMode != ExternalFollowUpDeliverySteer {
+			_, isNew, admitErr := admit(ctx)
+			return isNew, admitErr
+		}
+		var admitErr error
+		_, claim, admitErr = s.admitForSteer(ctx, req.Identity, admit)
+		return admitted != nil && !replayed, admitErr
+	})
+	return admitted, replayed, claim, err
 }
 
 // LookupExternalFollowUp reads the caller-scoped admission receipt without

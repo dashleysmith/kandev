@@ -338,6 +338,7 @@ const stepCompleteSection = "- step_complete_kandev: Signal that every requireme
 const coordinatorTaskControlSection = " Optional: session_id, delivery_mode. " +
 	"For an autopilot child question, also pass reply_to_question_id with the question ID from the child message. " +
 	"Use delivery_mode=\"queued\" or omit it for information that can wait. " +
+	"Use delivery_mode=\"steer\" to reach a running turn without stopping it; else it queues. " +
 	"Use delivery_mode=\"interrupt\" for urgent replacement work on a running direct child; " +
 	"if immediate cancel-and-dispatch cannot be confirmed safely, the message remains queued. " +
 	"For halt-only work, use stop_task_kandev.\n" +

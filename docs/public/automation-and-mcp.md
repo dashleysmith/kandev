@@ -1237,7 +1237,7 @@ agentctl keeps its old catalog until it resumes on the new runtime.
 
 Without `session_id` the message goes to the task's primary session. If that primary is cancelled or failed, Kandev falls back to the newest session on the task that can still take a message, so a task with a live session stays reachable after its primary was stopped. A session named explicitly by `session_id` is never redirected. When every session is terminal the call fails and names `spawn_session_kandev`, which is the way to give the task a new session.
 
-A same-task message requires the sibling's session ID. Normal messages can cross workspaces when the sender knows the full task ID. Delivery to a running session is queued by default. When a direct child must abandon its current approach and receive replacement work now, its parent should use `message_task_kandev` with `delivery_mode: "interrupt"`; another sender receives a hard error rather than a silent downgrade, and a request that cannot dispatch safely remains queued.
+A same-task message requires the sibling's session ID. Normal messages can cross workspaces when the sender knows the full task ID. Delivery to a running session is queued by default. When a direct child must abandon its current approach and receive replacement work now, its parent should use `message_task_kandev` with `delivery_mode: "interrupt"`; another sender receives a hard error rather than a silent downgrade, and a request that cannot dispatch safely remains queued. To reach a working agent without stopping it, use [`delivery_mode: "steer"`](agent-communication.md#reach-an-agent-without-stopping-it).
 
 Use `stop_task_kandev` only when the direct child should halt without a replacement prompt. It has no session selector: one call gracefully stops every execution Kandev still observes as live across the child's active sessions, including non-primary sessions. Accepted sessions become `CANCELLED` before runtime teardown is scheduled. `status: "stopped"` confirms logical cancellation and asynchronous teardown, not operating-system process exit; a child with no live execution returns the idempotent `status: "not_running"` without changing task or session state.
 
@@ -1843,6 +1843,8 @@ Both `/mcp` and the legacy `/mcp/sse` transport expose the same conversation too
 ```
 
 `delivery_mode` defaults to `queued`. A busy session keeps the message in its user queue and follows the session's normal Auto-run and capacity policy. An idle, promptable session with an empty queue may dispatch it immediately. To replace an observed turn, pass `delivery_mode: "interrupt"` and the `active_turn_id` as `expected_turn_id`; the follow-up is admitted first and remains queued if the turn changed or dispatch must wait.
+
+To reach the running turn without stopping it, pass `delivery_mode: "steer"` without `expected_turn_id`. The follow-up is admitted first. If the turn can take it now, Kandev sends it and the result has `steer_status`: `sent`, `uncertain` or `not_delivered`. After `uncertain`, do not send it again, because the agent may already have it. Without `steer_status`, the follow-up waits in the queue. The [conditions](agent-communication.md#reach-an-agent-without-stopping-it) are the same as between tasks.
 
 4. Poll `get_task_conversation_kandev` with `after` set to the previous `cursor` value to read the delivered user message and the reply.
 

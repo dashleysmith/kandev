@@ -1700,8 +1700,8 @@ func (s *Server) registerDiagnosticBundleTool() {
 func (s *Server) registerTaskExecutionTools() {
 	s.registerCreateTaskTool()
 	s.registerUpdateTaskTool()
-	messageDescription := `Send a prompt to a Kandev task session. The primary session is used by default. If terminal, try the newest eligible session or use spawn_session_kandev. delivery_mode="queued" waits for turn end. Only a direct parent can use delivery_mode="interrupt". If cancellation is unsafe, the prompt remains queued. Use stop_task_kandev to halt a child. Pass reply_to_question_id to answer an autopilot child.`
-	messageDeliveryModes := []string{"queued", "interrupt"}
+	messageDescription := `Send a prompt to a Kandev task session. The primary session is used by default. If terminal, try the newest eligible session or use spawn_session_kandev. delivery_mode="queued" waits for turn end. delivery_mode="steer" sends the prompt into the running turn without stopping it, or queues it if that is not possible. Only a direct parent can use delivery_mode="interrupt". If cancellation is unsafe, the prompt remains queued. Use stop_task_kandev to halt a child. Pass reply_to_question_id to answer an autopilot child.`
+	messageDeliveryModes := []string{"queued", "steer", "interrupt"}
 	if s.profile.HasCapability(mcpprofile.CapabilityWorkspaceCollaborationReport) {
 		messageDescription += ` Use delivery_mode="report" with session_id to append a status report without waking or queueing the target. Reporting requires workspace collaboration, native task-write scope, and the report grant. Answer pending questions with a message. Returns "queued", "sent", "started", or "reported".`
 		messageDeliveryModes = append(messageDeliveryModes, "report")

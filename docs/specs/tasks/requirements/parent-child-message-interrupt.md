@@ -25,6 +25,8 @@ This document is the migrated task-system source for the capability. The source 
 - **AC-TASKS-PARENT-CHILD-MESSAGE-INTERRUPT-001.4:** When an ordinary peer message to an idle session loses the race to another prompt, Kandev shall queue the message and report `queued`. Its cleanup shall not close or remove the turn that the winning prompt uses.
 - **AC-TASKS-PARENT-CHILD-MESSAGE-INTERRUPT-001.5:** When a queued prompt fails before the agent accepts it and its turn no longer exists, the session shall return to its previous state so that queued work can proceed. The session shall stay unchanged when the agent accepted the prompt, or when another prompt, execution, or session revision took ownership.
 - **AC-TASKS-PARENT-CHILD-MESSAGE-INTERRUPT-001.6:** When a peer message is left queued for any reason and Kandev reads the target session's Auto-run as OFF, the `queued` result shall state that the queue is paused. The message shall stay queued, and sending it shall not turn Auto-run ON. A failed read shall not fail the send. When the read fails or the result is a replay, the statement shall be absent. Its absence shall not be documented as proof that Auto-run is ON.
+- **AC-TASKS-PARENT-CHILD-MESSAGE-INTERRUPT-001.7:** When a sender that may queue a message asks for `delivery_mode="steer"`, the message shall enter the queue first and then go to the running turn without stopping it. When the turn cannot take it now, or older messages wait, it shall stay queued.
+- **AC-TASKS-PARENT-CHILD-MESSAGE-INTERRUPT-001.8:** A message sent by steer shall leave the queue for good. If its outcome is unknown, the call shall fail, say so and tell the sender not to send it again. Kandev shall not deliver it a second time.
 
 ## Migrated source detail
 
@@ -49,8 +51,8 @@ calling.
 
 ### `delivery_mode` request parameter
 
-`message_task_kandev` takes an optional `delivery_mode` string: `"queued"` (default) or
-`"interrupt"`.
+`message_task_kandev` takes an optional `delivery_mode` string: `"queued"` (default),
+`"steer"` or `"interrupt"`.
 
 - **`"queued"` (or omitted):** the message is appended to the target session's FIFO queue
   and delivered when the target's current turn ends — the same behavior every other peer
@@ -59,6 +61,11 @@ calling.
   without opting in no longer interrupts.
 - **`"interrupt"`:** the message is queued *and* the target's current turn is cancelled so
   the message is delivered immediately instead of waiting for the turn to end naturally.
+- **`"steer"`:** the message is queued and, in the same step, taken out again for the running
+  turn when [mid-turn steering](../../platform/requirements/mid-turn-steering.md) is on, the
+  agent offers a way in, nothing older is queued and the turn waits for no answer. Otherwise it
+  waits in the queue like `"queued"`. It cancels nothing, so every sender that may queue a
+  message may use it.
 
 `delivery_mode` only affects dispatch when the target session is `RUNNING` or `STARTING`.
 An accepted initial launch also counts as busy during preparation, even while
@@ -91,7 +98,7 @@ the request. The caller needs to know its request was rejected outright, not qui
 reinterpreted — if it still wants the message delivered, it can resend with
 `delivery_mode="queued"` (or omit the field).
 
-Any `delivery_mode` value other than `"queued"`/`"interrupt"`/empty is rejected up front —
+Any `delivery_mode` value other than `"queued"`/`"steer"`/`"interrupt"`/empty is rejected up front —
 code `VALIDATION_ERROR` — before any task or session lookup runs.
 
 ### Status reporting
@@ -104,7 +111,9 @@ The response `status` field reflects what actually happened, not just what was r
   dispatching anything immediately (queued successfully, interrupt not needed or its
   delivery attempt didn't land — see "Composition" below).
 - `"sent"`: `delivery_mode="interrupt"` actually cancelled the target's turn and dispatched
-  the message right away.
+  the message right away, or `delivery_mode="steer"` sent it to the agent during the turn. The
+  second case does not say that the agent took it in during the turn; the
+  [status on the message](../../platform/requirements/steered-message-outcome.md) does.
 - `"started"`: the target session was `CREATED` and got launched with this message as its
   first prompt (`delivery_mode` has no effect on this path).
 
@@ -196,9 +205,11 @@ Response:
 
 | Condition | Code | Notes |
 |---|---|---|
-| `delivery_mode` not `"queued"`/`"interrupt"`/empty | `VALIDATION_ERROR` | Checked before any task/session lookup. |
+| `delivery_mode` not `"queued"`/`"steer"`/`"interrupt"`/empty | `VALIDATION_ERROR` | Checked before any task/session lookup. |
 | `delivery_mode="interrupt"` from a non-parent sender | `FORBIDDEN` | Message contains `"direct parent"`. No side effect — nothing queued or dispatched. |
 | Target session `FAILED`/`CANCELLED` | `INTERNAL_ERROR` | Unrelated to `delivery_mode`; same for every peer message. |
+| `delivery_mode="steer"` and the agent provably did not take the message in | `INTERNAL_ERROR` | The sender may send it again. |
+| `delivery_mode="steer"` with an unknown outcome | `INTERNAL_ERROR` | The message says not to send it again. |
 | Target queue full | `CONFLICT` (queue-full error) | Unrelated to `delivery_mode`. |
 
 ## Scenarios
