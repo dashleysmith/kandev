@@ -77,7 +77,7 @@ func (f *suspendedQuotaFixture) sent(t *testing.T, want string) {
 	require.Contains(t, f.prompts()[0], want)
 }
 
-func (f *suspendedQuotaFixture) endTurn(t *testing.T) {
+func (f *quotaResumeFixture) endTurn(t *testing.T) {
 	t.Helper()
 	require.Eventually(t, func() bool { return !f.svc.isQueuedDispatchInFlight("s1") }, 5*time.Second, 10*time.Millisecond)
 	f.svc.completeTurnForSession(context.Background(), "s1")
